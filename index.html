@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>FraLia Finance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--tx:#f2f2f2;--mu:#8a8aa0;--pu:#a855f7;--re:#ff3b5c;--gr:#2bff88;--bl:#3b9cff;--or:#ff9f1c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--b0);color:var(--tx);font-family:system-ui,sans-serif}
+body{max-width:560px;margin:0 auto;padding:10px 10px 84px}
+h1,h2,.px{font-family:'Press Start 2P',monospace;font-weight:400}
+h1{font-size:14px;color:var(--pu);text-align:center;margin:6px 0 10px}h2{font-size:11px;margin:16px 0 8px;color:var(--bl)}
+.bar{font-family:'Press Start 2P',monospace;font-size:10px;padding:12px 8px;text-align:center;border:2px solid;border-radius:6px;margin:8px 0;color:var(--c);border-color:var(--c);background:var(--b1);word-break:break-word}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.t{font-family:'Press Start 2P',monospace;font-size:10px;padding:14px 4px;border:2px solid var(--c);color:var(--c);background:var(--b0);border-radius:6px;cursor:pointer}
+.t.on{background:var(--c);color:var(--bt)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.cat{aspect-ratio:1;border:2px solid var(--c);border-radius:8px;background:var(--b0);color:var(--tx);font-size:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:2px}
+.cat small{font-size:9px;color:var(--mu);margin-top:2px;text-align:center;line-height:1}
+.cat.on{box-shadow:0 0 12px var(--c);background:var(--b2)}
+label{display:block;font-family:'Press Start 2P',monospace;font-size:8px;color:var(--mu);margin:12px 0 5px}
+input,select{width:100%;background:var(--b0);color:var(--tx);border:2px solid var(--pu);border-radius:6px;padding:12px;font-size:16px}
+#imp{font-family:'Press Start 2P',monospace;font-size:22px;text-align:center;color:var(--gr);border-color:var(--gr);padding:16px}
+.go{width:100%;margin-top:16px;font-family:'Press Start 2P',monospace;font-size:14px;padding:18px;background:var(--pu);color:var(--bt);border:0;border-radius:8px;cursor:pointer;box-shadow:0 0 14px var(--pu)}
+.card{border:2px solid var(--pu);border-radius:8px;padding:12px;margin:8px 0;background:var(--b1)}
+.k{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:15px}.k b{font-variant-numeric:tabular-nums}
+.pg{height:12px;background:var(--b2);border-radius:6px;overflow:hidden;margin-top:5px}.pg i{display:block;height:100%;background:var(--gr)}
+.mv{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--b2)}.mv .e{font-size:24px}.mv .m{flex:1;min-width:0;font-size:14px}.mv .m small{display:block;color:var(--mu);font-size:12px;margin-top:2px}.mv .nt{font-size:14px;opacity:.9;word-break:break-word;margin-top:2px}.mv b{white-space:nowrap}
+.x{background:none;border:1px solid #444;color:var(--mu);border-radius:6px;padding:6px 9px;cursor:pointer}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--b0);border-top:2px solid var(--pu);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav div{display:flex;width:100%;max-width:560px}nav button{flex:1;background:none;border:0;color:var(--mu);font-size:22px;padding:10px 0 6px;cursor:pointer}nav button small{display:block;font-family:'Press Start 2P',monospace;font-size:6px;margin-top:4px}nav button.on{color:var(--pu)}
+.sm{font-size:12px;color:var(--mu);margin:6px 0}.neg{color:var(--re)}.pos{color:var(--gr)}
+.sb{padding:9px 12px;font-size:14px;width:auto}
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"></head><body>
+<h1>🕹️ FRALIA FINANCE</h1>
+<div id="app"></div>
+<nav><div id="nav"></div></nav>
+<script>
+let CATS=[["Ristoranti","🍔"],["Spesa","🛒"],["Auto","🚗",["Carburante","Manutenzione"]],["Sport","🏋️",["Attrezzatura","Palestra"]],["Videogiochi","🎮"],["Libri","📚"],["Shopping","👕"],["Cinema","🎬"],["Telefono","📱"],["Salute","💊"],["Regali","🎁"],["Streaming","📺"],["Cura personale","✂️"],["Gambling","🎳"],["Musei & gite","🏛️"],["Viaggi","✈️"],["Casa","🏠"],["Prestiti","🤝"],["Tempo libero","🎯"],["Varie","❓"]];
+let ENTR=[["Stipendio","💶"],["Investimenti","📈"],["Regali","🎁"],["Rimborso","↩️"],["Altro","➕"]];
+const COL={spesa:'var(--re)',entrata:'var(--gr)',trasf:'var(--bl)'};
+const DEF={owner:'FRA',cycleDay:27,accounts:[{n:'Intesa',s:0},{n:'Revolut',s:0},{n:'Contanti',s:0},{n:'Trade Republic',s:0},{n:'Risparmi',s:0},{n:'Da assegnare',s:0}],casaId:'',projects:['Personale','Casa'],budgets:{},tema:'Arcade neon',accent:'',cats:CATS.map(c=>({n:c[0],e:c[1],subs:c[2]||[],prog:c[0]==='Casa'?'Casa':'Personale',on:true})),ecats:ENTR.map(c=>({n:c[0],e:c[1],subs:[],prog:'Personale',on:true}))};
+let cfg=JSON.parse(JSON.stringify(DEF)),movs=[],tab='ins',st={tipo:'spesa',cat:null,sub:null,msg:'PRONTO',col:'var(--pu)'},db=null,col=null,mode='local';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const CF=()=>{try{return JSON.parse(localStorage.getItem('ff_conn')||'null')}catch(e){return null}};
+async function run(f,...a){const c=CF();if(!c){setupView();throw new Error('auth')}
+ const r=await fetch(c.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:c.k,f,a}),redirect:'follow'});
+ let j;try{j=await r.json()}catch(e){throw new Error('risposta non valida')}
+ if(!j.ok){if(j.e==='auth')setupView();throw new Error(j.e||'errore')}return j.r}
+function setupView(){$('#nav').innerHTML='';$('#app').innerHTML=`<h2>COLLEGAMENTO</h2><div class="sm">Inserisci l'indirizzo del tuo archivio e la tua chiave segreta. Si fa una sola volta su questo dispositivo.</div><label>INDIRIZZO ARCHIVIO</label><input id="su" placeholder="https://script.google.com/macros/s/.../exec"><label>CHIAVE SEGRETA</label><input id="sk" type="password" autocomplete="off"><button class="go" onclick="doConn()">COLLEGA</button><div class="sm" id="sm"></div>`}
+async function doConn(){const u=$('#su').value.trim(),k=$('#sk').value.trim();if(!/^https:\/\/script\.google\.com\//.test(u)||k.length<20){$('#sm').textContent='Indirizzo o chiave non validi (chiave: almeno 20 caratteri).';return}
+ try{localStorage.setItem('ff_conn',JSON.stringify({u,k}))}catch(e){}
+ $('#sm').textContent='Verifico...';
+ try{await run('getAll');init()}catch(e){try{localStorage.removeItem('ff_conn')}catch(x){}setupView();$('#sm').textContent=e.message==='auth'?'Chiave errata.':'Non riesco a collegarmi: '+e.message}}
+const Q=()=>{try{return JSON.parse(localStorage.getItem('ff_q')||'[]')}catch(e){return[]}},sQ=q=>{try{localStorage.setItem('ff_q',JSON.stringify(q))}catch(e){}};
+const isNet=e=>e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(String(e&&e.message));
+let flushing=0;
+function enq(f,o){const q=Q(),c=JSON.parse(JSON.stringify(o));let i=-1;
+ if(f==='saveMov')i=q.findIndex(x=>x.f==='saveMov'&&x.t===o.id);if(f==='saveCfg')i=q.findIndex(x=>x.f==='saveCfg');
+ const it={f,a:[c],t:o.id};if(i>=0)q[i]=it;else q.push(it);sQ(q)}
+function mergeQ(){Q().forEach(it=>{if(it.f!=='saveMov')return;const o=JSON.parse(JSON.stringify(it.a[0])),i=movs.findIndex(m=>m.id===(it.t||o.id));if(i>=0)movs[i]=o;else if(o.nuovo)movs.push(o)})}
+function save(id,o){
+ const mv=id!=='cfg',nu=mv&&!!o.nuovo,f=mv?'saveMov':'saveCfg';
+ return run(f,o).then(r=>{if(mv){o.id=r.id;delete o.nuovo;flash((nu?'MOVIMENTO REGISTRATO! ':'SALVATO ')+r.id+(r.casaErr?' (ERRORE FOGLIO CASA)':''),r.casaErr?'var(--or)':'#00ff9c');if(tab!=='ins')render()}}).catch(e=>{
+  if(isNet(e)){enq(f,o);flash('SENZA RETE: IN CODA ('+Q().length+')','var(--or)');if(tab==='ins')render()}
+  else flash(e.message==='auth'?'CHIAVE ERRATA':'ERRORE: NON SALVATO!','var(--re)')})}
+async function flushQ(){if(flushing)return;flushing=1;let ok=0;
+ try{let q=Q();while(q.length){const it=q[0];
+  try{const r=await run(it.f,...it.a);if(it.f==='saveMov'){const m=movs.find(x=>x.id===it.t);if(m){m.id=r.id;delete m.nuovo}}q=Q().slice(1);sQ(q);ok++}
+  catch(e){if(isNet(e)||e.message==='auth')break;q=Q().slice(1);sQ(q);flash('ELEMENTO IN CODA SCARTATO: '+e.message,'var(--re)')}}}
+ finally{flushing=0}
+ if(ok&&!Q().length)flash('TUTTO INVIATO','#00ff9c');render()}
+const DC=()=>JSON.parse(JSON.stringify(DEF));
+async function init(){
+ if(!CF()){setupView();return}
+ try{const c=JSON.parse(localStorage.getItem('ff_cache')||'null');if(c){cfg=Object.assign(DC(),c.cfg||{});movs=c.movs}}catch(e){}
+ mergeQ();render();
+ if(Q().length)await flushQ();
+ try{const r=await run('getAll');cfg=Object.assign(DC(),r.cfg||{});movs=r.movs;try{localStorage.setItem('ff_cache',JSON.stringify(r))}catch(e){}mergeQ()}
+ catch(e){if(isNet(e))flash('OFFLINE: DATI DAL TELEFONO','var(--or)');else if(e.message!=='auth')flash('ERRORE CARICAMENTO','var(--re)')}
+ render();
+}
+function flash(m,c){st.msg=m;st.col=c;const b=$('#bar');if(b){b.textContent=m;b.style.setProperty('--c',c)}}
+function nextId(){const y=String(new Date().getFullYear()).slice(2),p=cfg.owner+y+'-';let mx=0;movs.forEach(m=>{if(m.id.startsWith(p))mx=Math.max(mx,+m.id.slice(p.length))});return p+String(mx+1).padStart(5,'0')}
+function cycle(o=0){const n=new Date(),d=cfg.cycleDay;let s=new Date(n.getFullYear(),n.getMonth(),d);if(s>n)s=new Date(n.getFullYear(),n.getMonth()-1,d);s=new Date(s.getFullYear(),s.getMonth()+o,d);const e=new Date(s.getFullYear(),s.getMonth()+1,d);return[iso(s),iso(e)]}
+const live=()=>movs.filter(m=>!m.del);
+function bal(a){let s=a.s||0;live().forEach(m=>{if(m.tipo==='entrata'&&m.conto===a.n)s+=m.imp;if(m.tipo==='spesa'&&m.conto===a.n)s-=m.imp;if(m.tipo==='trasf'){if(m.conto===a.n)s-=m.imp;if(m.a===a.n)s+=m.imp}});return s}
+function defProj(c){const x=[...cfg.cats,...cfg.ecats].find(k=>k.n===c);return x&&x.prog||'Personale'}
+function setTab(t){tab=t;if(t==='casa')casa=null;render()}
+function render(){applyCats();applyTheme();
+  const T=[['ins','🕹️','INSERT'],['dash','📊','STATO'],['bud','🎯','BUDGET'],['mov','📜','MOVIM.'],['con','🏦','CONTI'],['casa','🏠','CASA']];
+  $('#nav').innerHTML=T.map(t=>`<button class="${tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}<small>${t[2]}</small></button>`).join('');
+  $('#app').innerHTML={ins:vIns,dash:vDash,bud:vBud,mov:vMov,con:vCon,casa:vCasa}[tab]();
+  if(tab==='ins'&&mode==='local'&&!col){}
+}
+function vIns(){
+  const list=st.tipo==='entrata'?ENTR:CATS,c=list.find(x=>x[0]===st.cat),subs=c&&c[2],col=COL[st.tipo];
+  const opt=(a,sel)=>a.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+  const names=cfg.accounts.map(a=>a.n);
+  let path=st.tipo==='spesa'?'SPESA':st.tipo==='entrata'?'ENTRATA':'TRASFERIMENTO';
+  if(st.cat&&st.tipo!=='trasf')path+=' > '+st.cat.toUpperCase()+(st.sub?' > '+st.sub.toUpperCase():'');
+  if(st.msg==='PRONTO'||st.msg.startsWith('SPESA')||st.msg.startsWith('ENTRATA')||st.msg.startsWith('TRASF')){st.msg=st.tipo==='spesa'&&!st.cat?'SPESA':path;st.col=col}
+  return `<div class="row"><button class="t ${st.tipo==='spesa'?'on':''}" style="--c:var(--re)" onclick="pick('spesa')">SPESA</button><button class="t ${st.tipo==='entrata'?'on':''}" style="--c:var(--gr)" onclick="pick('entrata')">ENTRATA</button><button class="t ${st.tipo==='trasf'?'on':''}" style="--c:var(--bl)" onclick="pick('trasf')">TRASFER.</button></div>
+  <div id="bar" class="bar" style="--c:${st.col}">${esc(st.msg)}</div>
+  ${st.tipo==='trasf'?'':`<div class="grid">${list.map(x=>`<button class="cat ${st.cat===x[0]?'on':''}" style="--c:${col}" onclick="pickCat('${esc(x[0])}')">${x[1]}<small>${esc(x[0])}</small></button>`).join('')}</div>`}
+  ${subs?`<div class="row" style="flex-wrap:wrap">${subs.map(s=>`<button class="t ${st.sub===s?'on':''}" style="--c:${col};flex:1 1 40%" onclick="pickSub('${s}')">${s.toUpperCase()}</button>`).join('')}</div>`:''}
+  <label>IMPORTO</label><input id="imp" inputmode="decimal" placeholder="0,00 €">
+  <label>NOTA</label><input id="nota" placeholder="facoltativa">
+  <label>DATA</label><input type="date" id="dt" value="${iso(new Date())}"><label>${st.tipo==='trasf'?'DA CONTO':'CONTO'}</label><select id="conto">${opt(names,localStorage.getItem('ff_lastc')||names[0])}</select>
+  ${st.tipo==='trasf'?`<label>A CONTO</label><select id="a">${opt(names,names[1]||names[0])}</select>`:`<label>PROGETTO</label><select id="prog" onchange="$('#qw').style.display=this.value==='Casa'?'block':'none'">${opt(cfg.projects,defProj(st.cat))}</select><div id="qw" style="display:${defProj(st.cat)==='Casa'?'block':'none'}"><label>QUOTA A MIO CARICO (%) — 100 = TUTTO MIO, 50 = META'</label><input id="qt" inputmode="decimal" value="50"></div>`}
+  <button class="go" onclick="addMov()">🕹️ INSERT COIN</button>
+  <div class="sm">${Q().length?'⏳ '+Q().length+' da inviare (senza rete)':'☁️ Salvataggio automatico su Google Fogli'}</div>`;
+}
+function pick(t){st.tipo=t;st.cat=null;st.sub=null;st.msg='PRONTO';render()}
+function pickCat(c){st.cat=c;st.sub=null;st.msg='PRONTO';const sel=CATS.find(x=>x[0]===c);if(sel&&sel[2])st.msg='SPESA';render()}
+function pickSub(s){st.sub=st.sub===s?null:s;st.msg='PRONTO';render()}
+function addMov(){
+  const v=parseFloat(($('#imp').value||'').replace(/\./g,m=>'').replace(',','.')),conto=$('#conto').value,t=st.tipo;
+  if(!(v>0))return flash('MANCA L\'IMPORTO','var(--or)');
+  if(t!=='trasf'&&!st.cat)return flash('SCEGLI UNA CATEGORIA','var(--or)');
+  const subs=(CATS.find(x=>x[0]===st.cat)||[])[2];if(subs&&!st.sub)return flash('SCEGLI LA SOTTOCATEGORIA','var(--or)');
+  if(t==='trasf'&&$('#a').value===conto)return flash('CONTI UGUALI','var(--or)');
+  const n=new Date(),dt=$('#dt').value||iso(n),o={id:nextId(),nuovo:true,data:dt,ora:dt===iso(n)?n.toTimeString().slice(0,5):'',tipo:t,cat:t==='trasf'?'Trasferimento':st.cat,sub:st.sub||'',imp:Math.round(v*100)/100,nota:$('#nota').value.trim(),conto,progetto:t==='trasf'?'':$('#prog').value,a:t==='trasf'?$('#a').value:'',del:false,quota:t==='trasf'?'':qv($('#qt'),$('#prog').value)};
+  movs.push(o);save('m_'+o.id,o);try{localStorage.setItem('ff_lastc',conto)}catch(e){}
+  st.cat=null;st.sub=null;st.msg='PRONTO';render();flash('SALVATAGGIO IN CORSO...','var(--or)');
+}
+function rng(){const n=new Date();let a,b,l;
+ if(per==='ciclo'){[a,b]=cycle(po);l='Ciclo '+a.split('-').reverse().join('/')+' → '+b.split('-').reverse().join('/')}
+ else if(per==='mese'){const d=new Date(n.getFullYear(),n.getMonth()+po,1),e=new Date(d.getFullYear(),d.getMonth()+1,1);a=iso(d);b=iso(e);l=d.toLocaleDateString('it-IT',{month:'long',year:'numeric'})}
+ else if(per==='anno'){const y=n.getFullYear()+po;a=y+'-01-01';b=(y+1)+'-01-01';l='Anno '+y}
+ else{a='0000-01-01';b='9999-12-31';l='Tutto lo storico'}
+ return[a,b,l]}
+function tg(i){opn=opn===i?-1:i;render()}
+function vDash(){const[s,e,lb]=rng(),M0=live().filter(m=>m.data>=s&&m.data<e),M=pf?M0.filter(m=>m.progetto===pf):M0;
+ const en=M.filter(m=>m.tipo==='entrata').reduce((a,m)=>a+m.imp,0),us=M.filter(m=>m.tipo==='spesa').reduce((a,m)=>a+m.imp,0),tot=cfg.accounts.reduce((a,x)=>a+bal(x),0);
+ const g={};M.filter(m=>m.tipo==='spesa').forEach(m=>{const o=g[m.cat]=g[m.cat]||{t:0,s:{}};o.t+=m.imp;const k=m.sub||'Senza sottocategoria';o.s[k]=(o.s[k]||0)+m.imp});
+ const em=n=>([...cfg.cats,...cfg.ecats].find(x=>x.n===n)||{e:'•'}).e,pc=v=>us?Math.round(v/us*100):0,L=Object.entries(g).sort((a,b)=>b[1].t-a[1].t);
+ const P=[['ciclo','CICLO'],['mese','MESE'],['anno','ANNO'],['tutto','TUTTO']];
+ const bu=(per==='ciclo'&&po===0&&!pf)?Object.keys(cfg.budgets).map(c=>[c,B(c,en,M)]).filter(x=>x[1].lim>0).sort((a,b)=>b[1].p-a[1].p).slice(0,4):[];
+ return `<div class="row">${P.map(p=>`<button class="t ${per===p[0]?'on':''}" style="--c:var(--bl);padding:10px 2px;font-size:9px" onclick="per='${p[0]}';po=0;opn=-1;render()">${p[1]}</button>`).join('')}</div>
+ ${per==='tutto'?'':`<div class="row" style="align-items:center;margin-top:8px"><button class="t" style="--c:var(--bl);flex:0 0 56px;padding:10px 0" onclick="po--;opn=-1;render()">◀</button><div class="sm" style="text-align:center;text-transform:capitalize">${esc(lb)}</div><button class="t" style="--c:var(--bl);flex:0 0 56px;padding:10px 0" onclick="po=Math.min(0,po+1);opn=-1;render()">▶</button></div>`}
+ <select style="margin-top:8px" onchange="pf=this.value;opn=-1;render()"><option value="">Tutti i progetti</option>${cfg.projects.map(p=>`<option ${p===pf?'selected':''}>${esc(p)}</option>`).join('')}</select>
+ <div class="card"><div class="k"><span>Entrate</span><b class="pos">${eur(en)}</b></div><div class="k"><span>Uscite</span><b class="neg">${eur(us)}</b></div><div class="k"><span>Saldo</span><b class="${en-us<0?'neg':'pos'}">${eur(en-us)}</b></div><div class="k"><span>Risparmio</span><b>${en>0?Math.round((en-us)/en*100):0}%</b></div></div>
+ <h2>DOVE SONO FINITI I SOLDI</h2><div class="sm">Tocca una categoria per vedere le sottocategorie.</div>
+ ${L.length?L.map(([n,o],i)=>`<div class="card" style="padding:8px 12px" onclick="tg(${i})"><div class="k"><span>${em(n)} ${esc(n)}</span><b>${eur(o.t)}</b></div><div class="pg"><i style="width:${pc(o.t)}%"></i></div><div class="sm">${pc(o.t)}% delle uscite</div>${opn===i?Object.entries(o.s).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="k sm" style="border-top:1px solid var(--b2)"><span>↳ ${esc(k)}</span><span>${eur(v)} · ${Math.round(v/o.t*100)}%</span></div>`).join(''):''}</div>`).join(''):'<div class="sm">Nessuna spesa in questo periodo.</div>'}
+ <h2>PATRIMONIO CONTI</h2><div class="card"><div class="k"><span>Totale</span><b>${eur(tot)}</b></div>${cfg.accounts.map(a=>`<div class="k sm"><span>${esc(a.n)}</span><span>${eur(bal(a))}</span></div>`).join('')}</div>
+ ${bu.length?`<h2>BUDGET PIÙ A RISCHIO</h2>${bu.map(x=>bar(x[0],x[1])).join('')}`:''}`;
+}
+function B(c,en,M){const b=cfg.budgets[c]||{},lim=b.t==='pct'?en*b.v/100:(+b.v||0),sp=M.filter(m=>m.tipo==='spesa'&&m.cat===c).reduce((a,m)=>a+m.imp,0);return{lim,sp,p:lim?sp/lim:0}}
+function bar(c,b){const p=Math.round(b.p*100);return `<div class="card"><div class="k"><span>${esc(c)}</span><b>${eur(b.sp)} / ${eur(b.lim)}</b></div><div class="pg"><i style="width:${Math.min(p,100)}%;background:${p>100?'var(--re)':p>80?'var(--or)':'var(--gr)'}"></i></div><div class="sm">${p}% usato · residuo ${eur(b.lim-b.sp)}</div></div>`}
+function vBud(){
+  const[s,e]=cycle(),M=live().filter(m=>m.data>=s&&m.data<e),en=M.filter(m=>m.tipo==='entrata').reduce((a,m)=>a+m.imp,0);
+  return `<h2>BUDGET DEL CICLO</h2><div class="sm">Importo fisso (€) oppure percentuale delle entrate del ciclo. Lascia vuoto per nessun budget.</div>`+CATS.map(c=>{const n=c[0],b=cfg.budgets[n]||{},x=B(n,en,M);return `<div class="card"><div class="row" style="align-items:center"><span style="flex:2;font-size:15px">${c[1]} ${esc(n)}</span><input style="flex:1.2;padding:8px" inputmode="decimal" value="${b.v||''}" onchange="setB('${esc(n)}',this.value,null)"><select style="flex:1;padding:8px" onchange="setB('${esc(n)}',null,this.value)"><option value="abs" ${b.t!=='pct'?'selected':''}>€</option><option value="pct" ${b.t==='pct'?'selected':''}>%</option></select></div>${x.lim>0?`<div class="pg"><i style="width:${Math.min(x.p*100,100)}%;background:${x.p>1?'var(--re)':x.p>.8?'var(--or)':'var(--gr)'}"></i></div><div class="sm">${eur(x.sp)} su ${eur(x.lim)} · residuo ${eur(x.lim-x.sp)}</div>`:''}</div>`}).join('');
+}
+function setB(c,v,t){const b=cfg.budgets[c]||{t:'abs',v:0};if(v!==null)b.v=parseFloat(String(v).replace(',','.'))||0;if(t!==null)b.t=t;cfg.budgets[c]=b;save('cfg',cfg);render()}
+function flt(){const q=fq.toLowerCase();return movs.filter(m=>!m.del&&(!fc||m.conto===fc)&&(!q||[m.cat,m.sub,m.nota,m.conto,m.progetto,m.data,m.data.split('-').reverse().join('/')].join(' ').toLowerCase().includes(q)))}
+function vMov(){
+  const L=flt().sort((a,b)=>(b.data+b.ora).localeCompare(a.data+a.ora)),V=L.slice(0,all?99999:100),names=cfg.accounts.map(a=>a.n);
+  const ic=m=>m.tipo==='trasf'?'🔁':([...cfg.cats,...cfg.ecats].find(x=>x.n===m.cat)||{e:'•'}).e;
+  const cn=n=>n==='Da assegnare'?'<span style="color:var(--or)">⚠ da assegnare</span>':esc(n);
+  return `<h2>MOVIMENTI (${L.length})</h2><input placeholder="🔍 cerca: nota, categoria, data…" value="${esc(fq)}" onchange="fq=this.value;bulkArm=0;render()">
+  <select style="margin-top:8px" onchange="fc=this.value;bulkArm=0;render()"><option value="">Tutti i conti</option>${names.map(n=>`<option ${n===fc?'selected':''}>${esc(n)}</option>`).join('')}</select>
+  ${(fq||fc)&&L.length?`<div class="card"><div class="sm">Assegna un conto a tutti i ${L.length} movimenti trovati:</div><select id="bulk">${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select><button class="go" style="font-size:10px;padding:12px;margin-top:8px" onclick="bulk()">${bulkArm?'SICURO? TOCCA ANCORA':'ASSEGNA A '+L.length+' MOVIMENTI'}</button>${subUI(L)}</div>`:''}
+  ${V.map(m=>`<div class="mv"><span class="e">${ic(m)}</span><div class="m" onclick="ed=ed==='${m.id}'?null:'${m.id}';render()"><div>${esc(m.cat)}${m.sub?' › '+esc(m.sub):''}</div>${m.nota?`<div class="nt">${esc(m.nota)}</div>`:''}<small>${m.data.split('-').reverse().join('/')} ${m.ora} · ${cn(m.conto)}${m.a?' → '+esc(m.a):''} · ${esc(m.progetto)}</small></div><b class="${m.tipo==='entrata'?'pos':m.tipo==='spesa'?'neg':''}">${m.tipo==='spesa'?'-':m.tipo==='entrata'?'+':''}${eur(m.imp)}</b><button class="x" onclick="del('${m.id}')">${delArm===m.id?'SICURO?':'✕'}</button></div>${ed===m.id?edForm(m):''}`).join('')||'<div class="sm">Nessun movimento.</div>'}
+  <button class="t" style="--c:var(--bl);width:100%;margin-top:14px" onclick="all=!all;render()">${all?'MOSTRA SOLO I RECENTI':'MOSTRA TUTTI'}</button>`;
+}
+function bulk(){const L=flt(),c=$('#bulk').value;if(!L.length)return;if(!bulkArm){bulkArm=1;render();return}
+  bulkArm=0;const ids=L.map(m=>m.id);L.forEach(m=>m.conto=c);fq='';fc='';run('setConto',ids,c).catch(()=>{impMsg='Errore: riprova'});render()}
+function renC(i,v){v=v.trim();const o=cfg.accounts[i].n;if(!v||v===o||cfg.accounts.some(a=>a.n===v)){render();return}
+  cfg.accounts[i].n=v;movs.forEach(m=>{if(m.conto===o)m.conto=v;if(m.a===o)m.a=v});save('cfg',cfg);run('rinominaConto',o,v).catch(()=>{impMsg='Errore rinomina conto'});render()}
+function edForm(m){const L=[...new Set([...cfg.cats,...cfg.ecats].map(x=>x.n))],op=(a,s)=>a.map(x=>`<option ${x===s?'selected':''}>${esc(x)}</option>`).join('');
+  return `<div class="card"><label>CATEGORIA</label><select id="e1" onchange="$('#e8').innerHTML=subOpts(this.value,'')">${op(L,m.cat)}</select><label>SOTTOCATEGORIA</label><select id="e8">${subOpts(m.cat,m.sub)}</select><label>CONTO</label><select id="e2">${op(cfg.accounts.map(a=>a.n),m.conto)}</select><label>PROGETTO</label><select id="e3" onchange="$('#eq').style.display=this.value==='Casa'?'block':'none'">${op(cfg.projects,m.progetto)}</select><label>IMPORTO</label><input id="e4" inputmode="decimal" value="${m.imp}"><label>NOTA</label><input id="e5" value="${esc(m.nota)}"><label>DATA</label><input type="date" id="e6" value="${m.data}"><div id="eq" style="display:${m.progetto==='Casa'?'block':'none'}"><label>QUOTA A MIO CARICO (%) — 100 = TUTTO MIO, 50 = META'</label><input id="e7" inputmode="decimal" value="${m.quota===''||m.quota==null?50:m.quota}"></div><button class="go" style="font-size:11px;padding:12px" onclick="saveEd('${m.id}')">SALVA</button></div>`}
+function saveEd(id){const m=movs.find(x=>x.id===id),v=parseFloat($('#e4').value.replace(',','.'));if(!(v>0))return;
+  Object.assign(m,{cat:$('#e1').value,conto:$('#e2').value,progetto:$('#e3').value,imp:v,nota:$('#e5').value,data:$('#e6').value||m.data,sub:$('#e8').value,quota:qv($('#e7'),$('#e3').value)});ed=null;save('m_'+id,m);render()}
+function del(id){if(delArm!==id){delArm=id;render();return}delArm=null;const m=movs.find(x=>x.id===id);m.del=true;save('m_'+id,m);render()}
+function csv(){const h=['id','data','ora','tipo','categoria','sottocategoria','importo','nota','conto','a_conto','progetto'],r=live().map(m=>[m.id,m.data,m.ora,m.tipo,m.cat,m.sub,String(m.imp).replace('.',','),m.nota,m.conto,m.a,m.progetto].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';'));
+  const t=h.join(';')+'\n'+r.join('\n');(async()=>{try{const d=window.claude&&await claude.use('downloads');if(d){await d.save({filename:'fralia-movimenti.csv',data:t});return}}catch(e){}
+  try{await navigator.clipboard.writeText(t);alert('CSV copiato negli appunti')}catch(e){alert('Export non disponibile')}})()}
+function vCon(){if(cview)return vCats();
+  return `<h2>CONTI</h2>${cfg.accounts.map((a,i)=>`<div class="card"><div class="k"><input style="flex:1" value="${esc(a.n)}" onchange="renC(${i},this.value)"><b style="padding-left:10px">${eur(bal(a))}</b></div><label>SALDO INIZIALE</label><input inputmode="decimal" value="${a.s||0}" onchange="setS(${i},this.value)">${movs.some(m=>!m.del&&(m.conto===a.n||m.a===a.n))?'':`<button class="x" style="margin-top:8px" onclick="cfg.accounts.splice(${i},1);save('cfg',cfg);render()">ELIMINA CONTO</button>`}</div>`).join('')}
+  <div class="row" style="margin-top:10px"><input id="nc" placeholder="Nuovo conto"><button class="t sb" style="--c:var(--gr);flex:0 0 90px" onclick="addC()">AGGIUNGI</button></div>
+  <h2>IMPOSTAZIONI</h2><label>GIORNO STIPENDIO (INIZIO CICLO)</label><input inputmode="numeric" value="${cfg.cycleDay}" onchange="cfg.cycleDay=Math.min(28,Math.max(1,+this.value||27));save('cfg',cfg);render()">
+  <h2>CATEGORIE E TEMA</h2><button class="t" style="--c:var(--bl);width:100%" onclick="cview=1;render()">GESTISCI CATEGORIE</button><label>TEMA</label><select onchange="cfg.tema=this.value;cfg.accent='';save('cfg',cfg);render()">${Object.keys(TH).map(k=>`<option ${k===cfg.tema?'selected':''}>${k}</option>`).join('')}</select><label>COLORE PRINCIPALE</label><input type="color" style="height:48px;padding:4px" value="${cfg.accent||'#a855f7'}" onchange="cfg.accent=this.value;save('cfg',cfg);render()"><h2>CASA E DATI</h2><label>ID FOGLIO CASA (CONDIVISO)</label><input value="${esc(cfg.casaId||'')}" onchange="cfg.casaId=this.value.trim();save('cfg',cfg);casa=null;render()"><button class="t" style="--c:var(--bl);width:100%;margin-top:8px" onclick="impMsg='Sincronizzo...';render();run('syncAllCasa').then(n=>{impMsg='Casa: '+n+' movimenti sincronizzati';render()}).catch(e=>{impMsg='Errore foglio Casa';render()})">SINCRONIZZA CASA ORA</button><label>IMPORTA MOVIMENTI (CSV)</label><input type="file" accept=".csv" onchange="impCsv(this.files[0])"><div class="sm">${esc(impMsg)}</div><button class="t" style="--c:var(--or);width:100%;margin-top:14px" onclick="localStorage.removeItem('ff_conn');init()">CAMBIA COLLEGAMENTO / CHIAVE</button><label>PREFISSO ID (FRA / LIA)</label><input value="${esc(cfg.owner)}" maxlength="4" onchange="cfg.owner=this.value.toUpperCase()||'FRA';save('cfg',cfg);render()">`;
+}
+function setS(i,v){cfg.accounts[i].s=parseFloat(String(v).replace(',','.'))||0;save('cfg',cfg);render()}
+function addC(){const n=$('#nc').value.trim();if(!n||cfg.accounts.some(a=>a.n===n))return;cfg.accounts.push({n,s:0});save('cfg',cfg);render()}
+let delArm=null,ed=null,all=false,impMsg='',casa=null;
+const NM={FRA:'Francesco',LIA:'Giulia'};
+function impCsv(f){if(!f)return;const r=new FileReader();r.onload=()=>{impMsg='Importo...';render();run('importaCsv',r.result).then(n=>{impMsg='Importati '+n+' movimenti';init()}).catch(()=>{impMsg='Errore importazione';render()})};r.readAsText(f)}
+function qv(el,p){if(p!=='Casa'||!el)return '';const x=parseFloat(String(el.value).replace(',','.'));return isNaN(x)?50:Math.min(100,Math.max(0,x))}
+function vCasa(){
+  if(!cfg.casaId)return `<h2>CASA</h2><div class="sm">Incolla l'ID del foglio Casa condiviso in CONTI → impostazioni.</div>`;
+  if(!casa){run('getCasa').then(r=>{casa=r;render()}).catch(()=>{casa=[];render()});return '<div class="bar" style="--c:var(--or)">CARICAMENTO...</div>'}
+  const R=casa.filter(r=>!r.del).sort((a,b)=>b.data.localeCompare(a.data)),t={FRA:0,LIA:0},q={FRA:0,LIA:0};
+  R.forEach(r=>{const p=r.chi==='LIA'?'LIA':'FRA',o=p==='FRA'?'LIA':'FRA',k=(r.quota===''||r.quota==null?50:r.quota)/100;t[p]+=r.imp;q[p]+=r.imp*k;q[o]+=r.imp*(1-k)});
+  const tot=t.FRA+t.LIA,d=t.FRA-q.FRA,msg=Math.abs(d)<.005?'Siete in pari':d>0?'Giulia deve a Francesco '+eur(d):'Francesco deve a Giulia '+eur(-d);
+  return `<h2>CASA</h2><div class="card"><div class="k"><span>Spesa totale casa</span><b>${eur(tot)}</b></div><div class="k"><span>Anticipato da Francesco</span><b>${eur(t.FRA)}</b></div><div class="k"><span>Anticipato da Giulia</span><b>${eur(t.LIA)}</b></div><div class="k"><span>A carico di Francesco</span><b>${eur(q.FRA)}</b></div><div class="k"><span>A carico di Giulia</span><b>${eur(q.LIA)}</b></div></div><div class="bar" style="--c:var(--gr)">${esc(msg.toUpperCase())}</div>
+  ${R.slice(0,40).map(r=>`<div class="mv"><div class="m">${esc(r.cat)}<div class="nt">${esc(r.nota)}</div><small>${r.data.split('-').reverse().join('/')} · ${esc(NM[r.chi]||r.chi)} · ${r.quota===''||r.quota==null?50:r.quota}% a suo carico</small></div><b>${eur(r.imp)}</b></div>`).join('')}`;
+}
+let cview=0,ct='cats';
+const TH={'Arcade neon':{'--b0':'#000','--b1':'#0a0a14','--b2':'#1c1c30','--tx':'#f2f2f2','--mu':'#8a8aa0','--pu':'#a855f7','--re':'#ff3b5c','--gr':'#2bff88','--bl':'#3b9cff','--or':'#ff9f1c','--bt':'#000'},
+'Scuro classico':{'--b0':'#121212','--b1':'#1e1e1e','--b2':'#2c2c2c','--tx':'#eeeeee','--mu':'#9a9a9a','--pu':'#6c8cff','--re':'#ef5350','--gr':'#66bb6a','--bl':'#42a5f5','--or':'#ffa726','--bt':'#000'},
+'Chiaro':{'--b0':'#f5f5f7','--b1':'#ffffff','--b2':'#dcdce2','--tx':'#1b1b1f','--mu':'#666666','--pu':'#5b4bdb','--re':'#d32f2f','--gr':'#2e7d32','--bl':'#1565c0','--or':'#e65100','--bt':'#ffffff'}};
+function applyTheme(){const t=TH[cfg.tema]||TH['Arcade neon'],r=document.documentElement.style;for(const k in t)r.setProperty(k,t[k]);if(cfg.accent)r.setProperty('--pu',cfg.accent)}
+function applyCats(){const f=L=>L.filter(c=>c.on!==false).map(c=>[c.n,c.e,c.subs&&c.subs.length?c.subs:undefined]);CATS=f(cfg.cats);ENTR=f(cfg.ecats)}
+function vCats(){const L=cfg[ct];
+ return `<button class="t" style="--c:var(--bl);width:100%" onclick="cview=0;render()">← INDIETRO</button><div class="row" style="margin-top:8px"><button class="t ${ct==='cats'?'on':''}" style="--c:var(--re)" onclick="ct='cats';render()">SPESE</button><button class="t ${ct==='ecats'?'on':''}" style="--c:var(--gr)" onclick="ct='ecats';render()">ENTRATE</button></div>
+ ${L.map((c,i)=>`<div class="card" style="${c.on===false?'opacity:.5':''}"><div class="row" style="align-items:center"><input style="flex:0 0 64px;text-align:center" value="${esc(c.e)}" onchange="cE(${i},'e',this.value)"><input value="${esc(c.n)}" onchange="cRen(${i},this.value)"></div><label>SOTTOCATEGORIE (SEPARATE DA VIRGOLA)</label><input value="${esc((c.subs||[]).join(', '))}" onchange="cE(${i},'subs',this.value.split(',').map(x=>x.trim()).filter(Boolean))"><label>PROGETTO PREDEFINITO</label><select onchange="cE(${i},'prog',this.value)">${cfg.projects.map(p=>`<option ${p===c.prog?'selected':''}>${esc(p)}</option>`).join('')}</select><div class="row" style="margin-top:8px"><button class="t sb" style="--c:var(--bl)" onclick="cMv(${i},-1)">▲</button><button class="t sb" style="--c:var(--bl)" onclick="cMv(${i},1)">▼</button><button class="t sb" style="--c:var(--or)" onclick="cE(${i},'on',${c.on===false})">${c.on===false?'RIATTIVA':'NASCONDI'}</button></div></div>`).join('')}
+ <div class="row" style="margin-top:10px"><input id="nce" style="flex:0 0 64px;text-align:center" placeholder="🙂"><input id="ncn" placeholder="Nuova categoria"><button class="t sb" style="--c:var(--gr);flex:0 0 90px" onclick="cAdd()">AGGIUNGI</button></div>`}
+function cE(i,k,v){cfg[ct][i][k]=v;save('cfg',cfg);render()}
+function cMv(i,d){const L=cfg[ct],j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];save('cfg',cfg);render()}
+function cAdd(){const n=$('#ncn').value.trim();if(!n||cfg[ct].some(c=>c.n===n))return;cfg[ct].push({n,e:$('#nce').value||'🔹',subs:[],prog:'Personale',on:true});save('cfg',cfg);render()}
+function cRen(i,v){v=v.trim();const old=cfg[ct][i].n,tp=ct==='cats'?'spesa':'entrata';if(!v||v===old||cfg[ct].some(c=>c.n===v)){render();return}
+ cfg[ct][i].n=v;if(cfg.budgets[old]){cfg.budgets[v]=cfg.budgets[old];delete cfg.budgets[old]}
+ movs.forEach(m=>{if(m.cat===old&&m.tipo===tp)m.cat=v});save('cfg',cfg);run('rinominaCat',tp,old,v).catch(()=>{impMsg='Errore rinomina: riprova'});render()}
+function subOpts(c,sel){const k=[...cfg.cats,...cfg.ecats].find(x=>x.n===c),l=(k&&k.subs)||[],o=[''].concat(l);if(sel&&!l.includes(sel))o.push(sel);return o.map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${x?esc(x):'(nessuna)'}</option>`).join('')}
+function subUI(L){const c=[...new Set(L.map(m=>m.cat))];if(c.length!==1)return '';const k=[...cfg.cats,...cfg.ecats].find(x=>x.n===c[0]);if(!k||!(k.subs||[]).length)return '';
+ return `<div class="sm" style="margin-top:12px">Assegna una sottocategoria di ${esc(c[0])} a questi ${L.length} movimenti:</div><select id="bsub">${k.subs.map(x=>`<option>${esc(x)}</option>`).join('')}</select><button class="go" style="font-size:10px;padding:12px;margin-top:8px" onclick="bulkSub()">ASSEGNA SOTTOCATEGORIA</button>`}
+function bulkSub(){const L=flt(),v=$('#bsub').value;if(!L.length||!v)return;const ids=L.map(m=>m.id);L.forEach(m=>m.sub=v);run('setSub',ids,v).catch(()=>{impMsg='Errore: riprova'});render()}
+let per='ciclo',po=0,pf='',opn=-1;
+let fq='',fc='',bulkArm=0;
+window.addEventListener('online',()=>{if(Q().length)flushQ()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+init();
+</script></body></html>
