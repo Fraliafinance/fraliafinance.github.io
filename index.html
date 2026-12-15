@@ -86,7 +86,7 @@ function cycle(o=0){const n=new Date(),d=cfg.cycleDay;let s=new Date(n.getFullYe
 const live=()=>movs.filter(m=>!m.del);
 function bal(a){let s=a.s||0;live().forEach(m=>{if(m.tipo==='entrata'&&m.conto===a.n)s+=m.imp;if(m.tipo==='spesa'&&m.conto===a.n)s-=m.imp;if(m.tipo==='trasf'){if(m.conto===a.n)s-=m.imp;if(m.a===a.n)s+=m.imp}});return s}
 function defProj(c){const x=[...cfg.cats,...cfg.ecats].find(k=>k.n===c);return x&&x.prog||'Personale'}
-function setTab(t){tab=t;if(t==='casa')casa=null;render()}
+function setTab(t){tab=t;if(t==='casa'){casa=null;casaErr=0}render()}
 function render(){applyCats();applyTheme();
   const T=[['ins','🕹️','INSERT'],['dash','📊','STATO'],['bud','🎯','BUDGET'],['mov','📜','MOVIM.'],['con','🏦','CONTI'],['casa','🏠','CASA']];
   $('#nav').innerHTML=T.map(t=>`<button class="${tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}<small>${t[2]}</small></button>`).join('');
@@ -120,7 +120,7 @@ function addMov(){
   if(t!=='trasf'&&!st.cat)return flash('SCEGLI UNA CATEGORIA','var(--or)');
   const subs=(CATS.find(x=>x[0]===st.cat)||[])[2];if(subs&&!st.sub)return flash('SCEGLI LA SOTTOCATEGORIA','var(--or)');
   if(t==='trasf'&&$('#a').value===conto)return flash('CONTI UGUALI','var(--or)');
-  const n=new Date(),dt=$('#dt').value||iso(n),o={id:nextId(),nuovo:true,data:dt,ora:dt===iso(n)?n.toTimeString().slice(0,5):'',tipo:t,cat:t==='trasf'?'Trasferimento':st.cat,sub:st.sub||'',imp:Math.round(v*100)/100,nota:$('#nota').value.trim(),conto,progetto:t==='trasf'?'':$('#prog').value,a:t==='trasf'?$('#a').value:'',del:false,quota:t==='trasf'?'':qv($('#qt'),$('#prog').value)};
+  if(Date.now()-lastAdd<1500)return;lastAdd=Date.now();const n=new Date(),dt=$('#dt').value||iso(n),o={id:nextId(),nuovo:true,data:dt,ora:dt===iso(n)?n.toTimeString().slice(0,5):'',tipo:t,cat:t==='trasf'?'Trasferimento':st.cat,sub:st.sub||'',imp:Math.round(v*100)/100,nota:$('#nota').value.trim(),conto,progetto:t==='trasf'?'':$('#prog').value,a:t==='trasf'?$('#a').value:'',del:false,quota:t==='trasf'?'':qv($('#qt'),$('#prog').value),ck:ckey()};
   movs.push(o);save('m_'+o.id,o);try{localStorage.setItem('ff_lastc',conto)}catch(e){}
   st.cat=null;st.sub=null;st.msg='PRONTO';render();flash('SALVATAGGIO IN CORSO...','var(--or)');
 }
@@ -180,7 +180,7 @@ function vCon(){if(cview)return vCats();
   return `<h2>CONTI</h2>${cfg.accounts.map((a,i)=>`<div class="card"><div class="k"><input style="flex:1" value="${esc(a.n)}" onchange="renC(${i},this.value)"><b style="padding-left:10px">${eur(bal(a))}</b></div><label>SALDO INIZIALE</label><input inputmode="decimal" value="${a.s||0}" onchange="setS(${i},this.value)">${movs.some(m=>!m.del&&(m.conto===a.n||m.a===a.n))?'':`<button class="x" style="margin-top:8px" onclick="cfg.accounts.splice(${i},1);save('cfg',cfg);render()">ELIMINA CONTO</button>`}</div>`).join('')}
   <div class="row" style="margin-top:10px"><input id="nc" placeholder="Nuovo conto"><button class="t sb" style="--c:var(--gr);flex:0 0 90px" onclick="addC()">AGGIUNGI</button></div>
   <h2>IMPOSTAZIONI</h2><label>GIORNO STIPENDIO (INIZIO CICLO)</label><input inputmode="numeric" value="${cfg.cycleDay}" onchange="cfg.cycleDay=Math.min(28,Math.max(1,+this.value||27));save('cfg',cfg);render()">
-  <h2>CATEGORIE E TEMA</h2><button class="t" style="--c:var(--bl);width:100%" onclick="cview=1;render()">GESTISCI CATEGORIE</button><label>TEMA</label><select onchange="cfg.tema=this.value;cfg.accent='';save('cfg',cfg);render()">${Object.keys(TH).map(k=>`<option ${k===cfg.tema?'selected':''}>${k}</option>`).join('')}</select><label>COLORE PRINCIPALE</label><input type="color" style="height:48px;padding:4px" value="${cfg.accent||'#a855f7'}" onchange="cfg.accent=this.value;save('cfg',cfg);render()"><h2>CASA E DATI</h2><label>ID FOGLIO CASA (CONDIVISO)</label><input value="${esc(cfg.casaId||'')}" onchange="cfg.casaId=this.value.trim();save('cfg',cfg);casa=null;render()"><button class="t" style="--c:var(--bl);width:100%;margin-top:8px" onclick="impMsg='Sincronizzo...';render();run('syncAllCasa').then(n=>{impMsg='Casa: '+n+' movimenti sincronizzati';render()}).catch(e=>{impMsg='Errore foglio Casa';render()})">SINCRONIZZA CASA ORA</button><label>IMPORTA MOVIMENTI (CSV)</label><input type="file" accept=".csv" onchange="impCsv(this.files[0])"><div class="sm">${esc(impMsg)}</div><button class="t" style="--c:var(--or);width:100%;margin-top:14px" onclick="localStorage.removeItem('ff_conn');init()">CAMBIA COLLEGAMENTO / CHIAVE</button><label>PREFISSO ID (FRA / LIA)</label><input value="${esc(cfg.owner)}" maxlength="4" onchange="cfg.owner=this.value.toUpperCase()||'FRA';save('cfg',cfg);render()">`;
+  <h2>CATEGORIE E TEMA</h2><button class="t" style="--c:var(--bl);width:100%" onclick="cview=1;render()">GESTISCI CATEGORIE</button><label>TEMA</label><select onchange="cfg.tema=this.value;cfg.accent='';save('cfg',cfg);render()">${Object.keys(TH).map(k=>`<option ${k===cfg.tema?'selected':''}>${k}</option>`).join('')}</select><label>COLORE PRINCIPALE</label><input type="color" style="height:48px;padding:4px" value="${cfg.accent||'#a855f7'}" onchange="cfg.accent=this.value;save('cfg',cfg);render()"><h2>CASA E DATI</h2><label>ID FOGLIO CASA (CONDIVISO)</label><input value="${esc(cfg.casaId||'')}" onchange="cfg.casaId=this.value.trim();save('cfg',cfg);casa=null;render()"><button class="t" style="--c:var(--bl);width:100%;margin-top:8px" onclick="impMsg='Sincronizzo...';render();run('syncAllCasa').then(r=>{impMsg='Casa: '+r.n+' sincronizzati'+(r.fix?', '+r.fix+' righe obsolete tolte':'');casa=null;render()}).catch(e=>{impMsg='Errore foglio Casa';render()})">SINCRONIZZA CASA ORA</button><label>IMPORTA MOVIMENTI (CSV)</label><input type="file" accept=".csv" onchange="impCsv(this.files[0])"><div class="sm">${esc(impMsg)}</div><button class="t" style="--c:var(--or);width:100%;margin-top:14px" onclick="localStorage.removeItem('ff_conn');init()">CAMBIA COLLEGAMENTO / CHIAVE</button><label>PREFISSO ID (FRA / LIA)</label><input value="${esc(cfg.owner)}" maxlength="4" onchange="cfg.owner=this.value.toUpperCase()||'FRA';save('cfg',cfg);render()">`;
 }
 function setS(i,v){cfg.accounts[i].s=parseFloat(String(v).replace(',','.'))||0;save('cfg',cfg);render()}
 function addC(){const n=$('#nc').value.trim();if(!n||cfg.accounts.some(a=>a.n===n))return;cfg.accounts.push({n,s:0});save('cfg',cfg);render()}
@@ -190,7 +190,8 @@ function impCsv(f){if(!f)return;const r=new FileReader();r.onload=()=>{impMsg='I
 function qv(el,p){if(p!=='Casa'||!el)return '';const x=parseFloat(String(el.value).replace(',','.'));return isNaN(x)?50:Math.min(100,Math.max(0,x))}
 function vCasa(){
   if(!cfg.casaId)return `<h2>CASA</h2><div class="sm">Incolla l'ID del foglio Casa condiviso in CONTI → impostazioni.</div>`;
-  if(!casa){run('getCasa').then(r=>{casa=r;render()}).catch(()=>{casa=[];render()});return '<div class="bar" style="--c:var(--or)">CARICAMENTO...</div>'}
+  if(casaErr)return `<h2>CASA</h2><div class="bar" style="--c:var(--re)">ERRORE: CASA NON CARICATA</div><button class="go" onclick="casaErr=0;casa=null;render()">RIPROVA</button>`;
+  if(!casa){run('getCasa').then(r=>{casa=r;render()}).catch(()=>{casaErr=1;render()});return '<div class="bar" style="--c:var(--or)">CARICAMENTO...</div>'}
   const R=casa.filter(r=>!r.del).sort((a,b)=>b.data.localeCompare(a.data)),t={FRA:0,LIA:0},q={FRA:0,LIA:0};
   R.forEach(r=>{const p=r.chi==='LIA'?'LIA':'FRA',o=p==='FRA'?'LIA':'FRA',k=(r.quota===''||r.quota==null?50:r.quota)/100;t[p]+=r.imp;q[p]+=r.imp*k;q[o]+=r.imp*(1-k)});
   const tot=t.FRA+t.LIA,d=t.FRA-q.FRA,msg=Math.abs(d)<.005?'Siete in pari':d>0?'Giulia deve a Francesco '+eur(d):'Francesco deve a Giulia '+eur(-d);
@@ -217,6 +218,8 @@ function subOpts(c,sel){const k=[...cfg.cats,...cfg.ecats].find(x=>x.n===c),l=(k
 function subUI(L){const c=[...new Set(L.map(m=>m.cat))];if(c.length!==1)return '';const k=[...cfg.cats,...cfg.ecats].find(x=>x.n===c[0]);if(!k||!(k.subs||[]).length)return '';
  return `<div class="sm" style="margin-top:12px">Assegna una sottocategoria di ${esc(c[0])} a questi ${L.length} movimenti:</div><select id="bsub">${k.subs.map(x=>`<option>${esc(x)}</option>`).join('')}</select><button class="go" style="font-size:10px;padding:12px;margin-top:8px" onclick="bulkSub()">ASSEGNA SOTTOCATEGORIA</button>`}
 function bulkSub(){const L=flt(),v=$('#bsub').value;if(!L.length||!v)return;const ids=L.map(m=>m.id);L.forEach(m=>m.sub=v);run('setSub',ids,v).catch(()=>{impMsg='Errore: riprova'});render()}
+const ckey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+let lastAdd=0,casaErr=0;
 let per='ciclo',po=0,pf='',opn=-1;
 let fq='',fc='',bulkArm=0;
 window.addEventListener('online',()=>{if(Q().length)flushQ()});
