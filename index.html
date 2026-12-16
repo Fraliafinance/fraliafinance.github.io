@@ -53,26 +53,43 @@ async function doConn(){const u=$('#su').value.trim(),k=$('#sk').value.trim();if
  $('#sm').textContent='Verifico...';
  try{await run('getAll');init()}catch(e){try{localStorage.removeItem('ff_conn')}catch(x){}setupView();$('#sm').textContent=e.message==='auth'?'Chiave errata.':'Non riesco a collegarmi: '+e.message}}
 const Q=()=>{try{return JSON.parse(localStorage.getItem('ff_q')||'[]')}catch(e){return[]}},sQ=q=>{try{localStorage.setItem('ff_q',JSON.stringify(q))}catch(e){}};
+const QF=()=>{try{return JSON.parse(localStorage.getItem('ff_qf')||'[]')}catch(e){return[]}},sQF=q=>{try{localStorage.setItem('ff_qf',JSON.stringify(q))}catch(e){}};
 const isNet=e=>e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(String(e&&e.message));
 let flushing=0;
+function pn(s){s=String(s||'').trim().replace(/\s|€/g,'');if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return parseFloat(s)}
 function enq(f,o){const q=Q(),c=JSON.parse(JSON.stringify(o));let i=-1;
  if(f==='saveMov')i=q.findIndex(x=>x.f==='saveMov'&&x.t===o.id);if(f==='saveCfg')i=q.findIndex(x=>x.f==='saveCfg');
- const it={f,a:[c],t:o.id};if(i>=0)q[i]=it;else q.push(it);sQ(q)}
+ const it={f,a:[c],t:o.id,qid:ckey()};if(i>=0)q[i]=it;else q.push(it);sQ(q)}
 function mergeQ(){Q().forEach(it=>{if(it.f!=='saveMov')return;const o=JSON.parse(JSON.stringify(it.a[0])),i=movs.findIndex(m=>m.id===(it.t||o.id));if(i>=0)movs[i]=o;else if(o.nuovo)movs.push(o)})}
 function save(id,o){
  const mv=id!=='cfg',nu=mv&&!!o.nuovo,f=mv?'saveMov':'saveCfg';
  return run(f,o).then(r=>{if(mv){o.id=r.id;delete o.nuovo;flash((nu?'MOVIMENTO REGISTRATO! ':'SALVATO ')+r.id+(r.casaErr?' (ERRORE FOGLIO CASA)':''),r.casaErr?'var(--or)':'#00ff9c');if(tab!=='ins')render()}}).catch(e=>{
-  if(isNet(e)){enq(f,o);flash('SENZA RETE: IN CODA ('+Q().length+')','var(--or)');if(tab==='ins')render()}
-  else flash(e.message==='auth'?'CHIAVE ERRATA':'ERRORE: NON SALVATO!','var(--re)')})}
+  if(isNet(e)||e.message==='auth'){enq(f,o);flash(e.message==='auth'?'CHIAVE ERRATA: IN CODA':'SENZA RETE: IN CODA ('+Q().length+')','var(--or)');if(tab==='ins')render();return}
+  if(mv){const F=QF();F.push({f,a:[JSON.parse(JSON.stringify(o))],t:o.id,err:String(e.message)});sQF(F);if(nu)movs=movs.filter(m=>m!==o)}
+  if(!nu)init();
+  flash('NON ACCETTATO: '+e.message+' (VEDI CONTI)','var(--re)');render()})}
 async function flushQ(){if(flushing)return;flushing=1;let ok=0;
  try{let q=Q();while(q.length){const it=q[0];
-  try{const r=await run(it.f,...it.a);if(it.f==='saveMov'){const m=movs.find(x=>x.id===it.t);if(m){m.id=r.id;delete m.nuovo}}q=Q().slice(1);sQ(q);ok++}
-  catch(e){if(isNet(e)||e.message==='auth')break;q=Q().slice(1);sQ(q);flash('ELEMENTO IN CODA SCARTATO: '+e.message,'var(--re)')}}}
+  try{const r=await run(it.f,...it.a);q=Q();
+   if(it.f==='saveMov'){const m=movs.find(x=>x.id===it.t);if(m){m.id=r.id;delete m.nuovo}
+    const nx=q.find(x=>x.f==='saveMov'&&x.t===it.t&&x.qid!==it.qid);if(nx){nx.a[0].id=r.id;delete nx.a[0].nuovo;nx.t=r.id}}
+   q=q.filter(x=>x.qid!==it.qid);sQ(q);ok++}
+  catch(e){if(isNet(e)||e.message==='auth')break;
+   const F=QF();F.push({f:it.f,a:it.a,t:it.t,err:String(e.message)});sQF(F);sQ(Q().filter(x=>x.qid!==it.qid));
+   if(it.f==='saveMov'&&it.a[0].nuovo)movs=movs.filter(x=>x.id!==it.t);
+   flash('MOVIMENTO NON ACCETTATO: '+e.message+' (VEDI CONTI)','var(--re)')}
+  q=Q()}}
  finally{flushing=0}
  if(ok&&!Q().length)flash('TUTTO INVIATO','#00ff9c');render()}
+function qfView(){const F=QF();if(!F.length)return '';
+ return `<h2>NON ACCETTATI (${F.length})</h2><div class="sm">Il server ha rifiutato questi salvataggi. Riprova oppure elimina.</div>`+F.map((x,i)=>{const o=x.a[0]||{};return `<div class="card"><div>${esc(o.cat||'impostazioni')} ${o.imp?eur(o.imp):''}</div><div class="sm">${esc(o.nota||'')} · ${esc(x.err)}</div><div class="row" style="margin-top:8px"><button class="t sb" style="--c:var(--gr)" onclick="qfRetry(${i})">RIPROVA</button><button class="t sb" style="--c:var(--re)" onclick="qfDel(${i})">ELIMINA</button></div></div>`}).join('')}
+function qfRetry(i){const F=QF(),x=F.splice(i,1)[0];sQF(F);const q=Q();q.push({f:x.f,a:x.a,t:x.t,qid:ckey()});sQ(q);
+ if(x.f==='saveMov'&&x.a[0].nuovo&&!movs.some(m=>m.id===x.t))movs.push(JSON.parse(JSON.stringify(x.a[0])));flushQ()}
+function qfDel(i){const F=QF();F.splice(i,1);sQF(F);render()}
 const DC=()=>JSON.parse(JSON.stringify(DEF));
 async function init(){
  if(!CF()){setupView();return}
+ {const q=Q();if(q.some(x=>!x.qid)){q.forEach(x=>{x.qid=x.qid||ckey()});sQ(q)}}
  try{const c=JSON.parse(localStorage.getItem('ff_cache')||'null');if(c){cfg=Object.assign(DC(),c.cfg||{});movs=c.movs}}catch(e){}
  mergeQ();render();
  if(Q().length)await flushQ();
@@ -109,13 +126,13 @@ function vIns(){
   <label>DATA</label><input type="date" id="dt" value="${iso(new Date())}"><label>${st.tipo==='trasf'?'DA CONTO':'CONTO'}</label><select id="conto">${opt(names,localStorage.getItem('ff_lastc')||names[0])}</select>
   ${st.tipo==='trasf'?`<label>A CONTO</label><select id="a">${opt(names,names[1]||names[0])}</select>`:`<label>PROGETTO</label><select id="prog" onchange="$('#qw').style.display=this.value==='Casa'?'block':'none'">${opt(cfg.projects,defProj(st.cat))}</select><div id="qw" style="display:${defProj(st.cat)==='Casa'?'block':'none'}"><label>QUOTA A MIO CARICO (%) — 100 = TUTTO MIO, 50 = META'</label><input id="qt" inputmode="decimal" value="50"></div>`}
   <button class="go" onclick="addMov()">🕹️ INSERT COIN</button>
-  <div class="sm">${Q().length?'⏳ '+Q().length+' da inviare (senza rete)':'☁️ Salvataggio automatico su Google Fogli'}</div>`;
+  <div class="sm">${Q().length?'⏳ '+Q().length+' da inviare (senza rete)':'☁️ Salvataggio automatico su Google Fogli'}${QF().length?' · ⚠ '+QF().length+' non accettati (vedi CONTI)':''}</div>`;
 }
 function pick(t){st.tipo=t;st.cat=null;st.sub=null;st.msg='PRONTO';render()}
 function pickCat(c){st.cat=c;st.sub=null;st.msg='PRONTO';const sel=CATS.find(x=>x[0]===c);if(sel&&sel[2])st.msg='SPESA';render()}
 function pickSub(s){st.sub=st.sub===s?null:s;st.msg='PRONTO';render()}
 function addMov(){
-  const v=parseFloat(($('#imp').value||'').replace(/\./g,m=>'').replace(',','.')),conto=$('#conto').value,t=st.tipo;
+  const v=pn($('#imp').value),conto=$('#conto').value,t=st.tipo;
   if(!(v>0))return flash('MANCA L\'IMPORTO','var(--or)');
   if(t!=='trasf'&&!st.cat)return flash('SCEGLI UNA CATEGORIA','var(--or)');
   const subs=(CATS.find(x=>x[0]===st.cat)||[])[2];if(subs&&!st.sub)return flash('SCEGLI LA SOTTOCATEGORIA','var(--or)');
@@ -170,7 +187,7 @@ function renC(i,v){v=v.trim();const o=cfg.accounts[i].n;if(!v||v===o||cfg.accoun
   cfg.accounts[i].n=v;movs.forEach(m=>{if(m.conto===o)m.conto=v;if(m.a===o)m.a=v});save('cfg',cfg);run('rinominaConto',o,v).catch(()=>{impMsg='Errore rinomina conto'});render()}
 function edForm(m){const L=[...new Set([...cfg.cats,...cfg.ecats].map(x=>x.n))],op=(a,s)=>a.map(x=>`<option ${x===s?'selected':''}>${esc(x)}</option>`).join('');
   return `<div class="card"><label>CATEGORIA</label><select id="e1" onchange="$('#e8').innerHTML=subOpts(this.value,'')">${op(L,m.cat)}</select><label>SOTTOCATEGORIA</label><select id="e8">${subOpts(m.cat,m.sub)}</select><label>CONTO</label><select id="e2">${op(cfg.accounts.map(a=>a.n),m.conto)}</select><label>PROGETTO</label><select id="e3" onchange="$('#eq').style.display=this.value==='Casa'?'block':'none'">${op(cfg.projects,m.progetto)}</select><label>IMPORTO</label><input id="e4" inputmode="decimal" value="${m.imp}"><label>NOTA</label><input id="e5" value="${esc(m.nota)}"><label>DATA</label><input type="date" id="e6" value="${m.data}"><div id="eq" style="display:${m.progetto==='Casa'?'block':'none'}"><label>QUOTA A MIO CARICO (%) — 100 = TUTTO MIO, 50 = META'</label><input id="e7" inputmode="decimal" value="${m.quota===''||m.quota==null?50:m.quota}"></div><button class="go" style="font-size:11px;padding:12px" onclick="saveEd('${m.id}')">SALVA</button></div>`}
-function saveEd(id){const m=movs.find(x=>x.id===id),v=parseFloat($('#e4').value.replace(',','.'));if(!(v>0))return;
+function saveEd(id){const m=movs.find(x=>x.id===id),v=pn($('#e4').value);if(!(v>0))return;
   Object.assign(m,{cat:$('#e1').value,conto:$('#e2').value,progetto:$('#e3').value,imp:v,nota:$('#e5').value,data:$('#e6').value||m.data,sub:$('#e8').value,quota:qv($('#e7'),$('#e3').value)});ed=null;save('m_'+id,m);render()}
 function del(id){if(delArm!==id){delArm=id;render();return}delArm=null;const m=movs.find(x=>x.id===id);m.del=true;save('m_'+id,m);render()}
 function csv(){const h=['id','data','ora','tipo','categoria','sottocategoria','importo','nota','conto','a_conto','progetto'],r=live().map(m=>[m.id,m.data,m.ora,m.tipo,m.cat,m.sub,String(m.imp).replace('.',','),m.nota,m.conto,m.a,m.progetto].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';'));
@@ -180,7 +197,7 @@ function vCon(){if(cview)return vCats();
   return `<h2>CONTI</h2>${cfg.accounts.map((a,i)=>`<div class="card"><div class="k"><input style="flex:1" value="${esc(a.n)}" onchange="renC(${i},this.value)"><b style="padding-left:10px">${eur(bal(a))}</b></div><label>SALDO INIZIALE</label><input inputmode="decimal" value="${a.s||0}" onchange="setS(${i},this.value)">${movs.some(m=>!m.del&&(m.conto===a.n||m.a===a.n))?'':`<button class="x" style="margin-top:8px" onclick="cfg.accounts.splice(${i},1);save('cfg',cfg);render()">ELIMINA CONTO</button>`}</div>`).join('')}
   <div class="row" style="margin-top:10px"><input id="nc" placeholder="Nuovo conto"><button class="t sb" style="--c:var(--gr);flex:0 0 90px" onclick="addC()">AGGIUNGI</button></div>
   <h2>IMPOSTAZIONI</h2><label>GIORNO STIPENDIO (INIZIO CICLO)</label><input inputmode="numeric" value="${cfg.cycleDay}" onchange="cfg.cycleDay=Math.min(28,Math.max(1,+this.value||27));save('cfg',cfg);render()">
-  <h2>CATEGORIE E TEMA</h2><button class="t" style="--c:var(--bl);width:100%" onclick="cview=1;render()">GESTISCI CATEGORIE</button><label>TEMA</label><select onchange="cfg.tema=this.value;cfg.accent='';save('cfg',cfg);render()">${Object.keys(TH).map(k=>`<option ${k===cfg.tema?'selected':''}>${k}</option>`).join('')}</select><label>COLORE PRINCIPALE</label><input type="color" style="height:48px;padding:4px" value="${cfg.accent||'#a855f7'}" onchange="cfg.accent=this.value;save('cfg',cfg);render()"><h2>CASA E DATI</h2><label>ID FOGLIO CASA (CONDIVISO)</label><input value="${esc(cfg.casaId||'')}" onchange="cfg.casaId=this.value.trim();save('cfg',cfg);casa=null;render()"><button class="t" style="--c:var(--bl);width:100%;margin-top:8px" onclick="impMsg='Sincronizzo...';render();run('syncAllCasa').then(r=>{impMsg='Casa: '+r.n+' sincronizzati'+(r.fix?', '+r.fix+' righe obsolete tolte':'');casa=null;render()}).catch(e=>{impMsg='Errore foglio Casa';render()})">SINCRONIZZA CASA ORA</button><label>IMPORTA MOVIMENTI (CSV)</label><input type="file" accept=".csv" onchange="impCsv(this.files[0])"><div class="sm">${esc(impMsg)}</div><button class="t" style="--c:var(--or);width:100%;margin-top:14px" onclick="localStorage.removeItem('ff_conn');init()">CAMBIA COLLEGAMENTO / CHIAVE</button><label>PREFISSO ID (FRA / LIA)</label><input value="${esc(cfg.owner)}" maxlength="4" onchange="cfg.owner=this.value.toUpperCase()||'FRA';save('cfg',cfg);render()">`;
+  <h2>CATEGORIE E TEMA</h2><button class="t" style="--c:var(--bl);width:100%" onclick="cview=1;render()">GESTISCI CATEGORIE</button><label>TEMA</label><select onchange="cfg.tema=this.value;cfg.accent='';save('cfg',cfg);render()">${Object.keys(TH).map(k=>`<option ${k===cfg.tema?'selected':''}>${k}</option>`).join('')}</select><label>COLORE PRINCIPALE</label><input type="color" style="height:48px;padding:4px" value="${cfg.accent||'#a855f7'}" onchange="cfg.accent=this.value;save('cfg',cfg);render()"><label>SCHERMO INTERO (SU QUESTO TELEFONO)</label><select onchange="localStorage.setItem('ff_fs',this.value);if(this.value==='1')goFs()"><option value="0" ${localStorage.getItem('ff_fs')==='1'?'':'selected'}>NO</option><option value="1" ${localStorage.getItem('ff_fs')==='1'?'selected':''}>SÌ: AL PRIMO TOCCO</option></select><h2>CASA E DATI</h2><label>ID FOGLIO CASA (CONDIVISO)</label><input value="${esc(cfg.casaId||'')}" onchange="cfg.casaId=this.value.trim();save('cfg',cfg);casa=null;render()"><button class="t" style="--c:var(--bl);width:100%;margin-top:8px" onclick="impMsg='Sincronizzo...';render();run('syncAllCasa').then(r=>{impMsg='Casa: '+r.n+' sincronizzati'+(r.fix?', '+r.fix+' righe obsolete tolte':'');casa=null;render()}).catch(e=>{impMsg='Errore foglio Casa';render()})">SINCRONIZZA CASA ORA</button><label>IMPORTA MOVIMENTI (CSV)</label><input type="file" accept=".csv" onchange="impCsv(this.files[0])"><div class="sm">${esc(impMsg)}</div>${qfView()}<button class="t" style="--c:var(--or);width:100%;margin-top:14px" onclick="localStorage.removeItem('ff_conn');init()">CAMBIA COLLEGAMENTO / CHIAVE</button><label>PREFISSO ID (FRA / LIA)</label><input value="${esc(cfg.owner)}" maxlength="4" onchange="cfg.owner=this.value.toUpperCase()||'FRA';save('cfg',cfg);render()">`;
 }
 function setS(i,v){cfg.accounts[i].s=parseFloat(String(v).replace(',','.'))||0;save('cfg',cfg);render()}
 function addC(){const n=$('#nc').value.trim();if(!n||cfg.accounts.some(a=>a.n===n))return;cfg.accounts.push({n,s:0});save('cfg',cfg);render()}
@@ -192,10 +209,10 @@ function vCasa(){
   if(!cfg.casaId)return `<h2>CASA</h2><div class="sm">Incolla l'ID del foglio Casa condiviso in CONTI → impostazioni.</div>`;
   if(casaErr)return `<h2>CASA</h2><div class="bar" style="--c:var(--re)">ERRORE: CASA NON CARICATA</div><button class="go" onclick="casaErr=0;casa=null;render()">RIPROVA</button>`;
   if(!casa){run('getCasa').then(r=>{casa=r;render()}).catch(()=>{casaErr=1;render()});return '<div class="bar" style="--c:var(--or)">CARICAMENTO...</div>'}
-  const R=casa.filter(r=>!r.del).sort((a,b)=>b.data.localeCompare(a.data)),t={FRA:0,LIA:0},q={FRA:0,LIA:0};
+  const R=casa.filter(r=>!r.del&&(r.chi==='FRA'||r.chi==='LIA')).sort((a,b)=>b.data.localeCompare(a.data)),t={FRA:0,LIA:0},q={FRA:0,LIA:0};
   R.forEach(r=>{const p=r.chi==='LIA'?'LIA':'FRA',o=p==='FRA'?'LIA':'FRA',k=(r.quota===''||r.quota==null?50:r.quota)/100;t[p]+=r.imp;q[p]+=r.imp*k;q[o]+=r.imp*(1-k)});
   const tot=t.FRA+t.LIA,d=t.FRA-q.FRA,msg=Math.abs(d)<.005?'Siete in pari':d>0?'Giulia deve a Francesco '+eur(d):'Francesco deve a Giulia '+eur(-d);
-  return `<h2>CASA</h2><div class="card"><div class="k"><span>Spesa totale casa</span><b>${eur(tot)}</b></div><div class="k"><span>Anticipato da Francesco</span><b>${eur(t.FRA)}</b></div><div class="k"><span>Anticipato da Giulia</span><b>${eur(t.LIA)}</b></div><div class="k"><span>A carico di Francesco</span><b>${eur(q.FRA)}</b></div><div class="k"><span>A carico di Giulia</span><b>${eur(q.LIA)}</b></div></div><div class="bar" style="--c:var(--gr)">${esc(msg.toUpperCase())}</div>
+  return `<h2>CASA</h2><div class="card"><div class="k"><span>Spesa totale casa</span><b>${eur(tot)}</b></div><div class="k"><span>Anticipato da Francesco</span><b>${eur(t.FRA)}</b></div><div class="k"><span>Anticipato da Giulia</span><b>${eur(t.LIA)}</b></div><div class="k"><span>A carico di Francesco</span><b>${eur(q.FRA)}</b></div><div class="k"><span>A carico di Giulia</span><b>${eur(q.LIA)}</b></div></div>${casa.filter(r=>!r.del).length-R.length?`<div class="bar" style="--c:var(--or)">⚠ ${casa.filter(r=>!r.del).length-R.length} RIGHE CON PROPRIETARIO SCONOSCIUTO: NON CONTEGGIATE</div>`:''}<div class="bar" style="--c:var(--gr)">${esc(msg.toUpperCase())}</div>
   ${R.slice(0,40).map(r=>`<div class="mv"><div class="m">${esc(r.cat)}<div class="nt">${esc(r.nota)}</div><small>${r.data.split('-').reverse().join('/')} · ${esc(NM[r.chi]||r.chi)} · ${r.quota===''||r.quota==null?50:r.quota}% a suo carico</small></div><b>${eur(r.imp)}</b></div>`).join('')}`;
 }
 let cview=0,ct='cats';
@@ -222,6 +239,8 @@ const ckey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 let lastAdd=0,casaErr=0;
 let per='ciclo',po=0,pf='',opn=-1;
 let fq='',fc='',bulkArm=0;
+function goFs(){const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(()=>{})}
+window.addEventListener('pointerup',()=>{if(localStorage.getItem('ff_fs')==='1')goFs()},{passive:true});
 window.addEventListener('online',()=>{if(Q().length)flushQ()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 init();
