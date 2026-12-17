@@ -103,7 +103,7 @@ function cycle(o=0){const n=new Date(),d=cfg.cycleDay;let s=new Date(n.getFullYe
 const live=()=>movs.filter(m=>!m.del);
 function bal(a){let s=a.s||0;live().forEach(m=>{if(m.tipo==='entrata'&&m.conto===a.n)s+=m.imp;if(m.tipo==='spesa'&&m.conto===a.n)s-=m.imp;if(m.tipo==='trasf'){if(m.conto===a.n)s-=m.imp;if(m.a===a.n)s+=m.imp}});return s}
 function defProj(c){const x=[...cfg.cats,...cfg.ecats].find(k=>k.n===c);return x&&x.prog||'Personale'}
-function setTab(t){tab=t;if(t==='casa'){casa=null;casaErr=0}render()}
+function setTab(t){tab=t;acc=-1;cview=0;if(t==='casa'){casa=null;casaErr=0}render()}
 function render(){applyCats();applyTheme();
   const T=[['ins','🕹️','INSERT'],['dash','📊','STATO'],['bud','🎯','BUDGET'],['mov','📜','MOVIM.'],['con','🏦','CONTI'],['casa','🏠','CASA']];
   $('#nav').innerHTML=T.map(t=>`<button class="${tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}<small>${t[2]}</small></button>`).join('');
@@ -160,7 +160,7 @@ function vDash(){const[s,e,lb]=rng(),M0=live().filter(m=>m.data>=s&&m.data<e),M=
  <div class="card"><div class="k"><span>Entrate</span><b class="pos">${eur(en)}</b></div><div class="k"><span>Uscite</span><b class="neg">${eur(us)}</b></div><div class="k"><span>Saldo</span><b class="${en-us<0?'neg':'pos'}">${eur(en-us)}</b></div><div class="k"><span>Risparmio</span><b>${en>0?Math.round((en-us)/en*100):0}%</b></div></div>
  <h2>DOVE SONO FINITI I SOLDI</h2><div class="sm">Tocca una categoria per vedere le sottocategorie.</div>
  ${L.length?L.map(([n,o],i)=>`<div class="card" style="padding:8px 12px" onclick="tg(${i})"><div class="k"><span>${em(n)} ${esc(n)}</span><b>${eur(o.t)}</b></div><div class="pg"><i style="width:${pc(o.t)}%"></i></div><div class="sm">${pc(o.t)}% delle uscite</div>${opn===i?Object.entries(o.s).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="k sm" style="border-top:1px solid var(--b2)"><span>↳ ${esc(k)}</span><span>${eur(v)} · ${Math.round(v/o.t*100)}%</span></div>`).join(''):''}</div>`).join(''):'<div class="sm">Nessuna spesa in questo periodo.</div>'}
- <h2>PATRIMONIO CONTI</h2><div class="card"><div class="k"><span>Totale</span><b>${eur(tot)}</b></div>${cfg.accounts.map(a=>`<div class="k sm"><span>${esc(a.n)}</span><span>${eur(bal(a))}</span></div>`).join('')}</div>
+ <h2>PATRIMONIO CONTI</h2><div class="card"><div class="k"><span>Totale</span><b>${eur(tot)}</b></div>${cfg.accounts.map((a,i)=>`<div class="k sm" style="cursor:pointer" onclick="goAcc(${i})"><span>${esc(a.n)} ›</span><span>${eur(bal(a))}</span></div>`).join('')}</div>
  ${bu.length?`<h2>BUDGET PIÙ A RISCHIO</h2>${bu.map(x=>bar(x[0],x[1])).join('')}`:''}`;
 }
 function B(c,en,M){const b=cfg.budgets[c]||{},lim=b.t==='pct'?en*b.v/100:(+b.v||0),sp=M.filter(m=>m.tipo==='spesa'&&m.cat===c).reduce((a,m)=>a+m.imp,0);return{lim,sp,p:lim?sp/lim:0}}
@@ -170,7 +170,7 @@ function vBud(){
   return `<h2>BUDGET DEL CICLO</h2><div class="sm">Importo fisso (€) oppure percentuale delle entrate del ciclo. Lascia vuoto per nessun budget.</div>`+CATS.map(c=>{const n=c[0],b=cfg.budgets[n]||{},x=B(n,en,M);return `<div class="card"><div class="row" style="align-items:center"><span style="flex:2;font-size:15px">${c[1]} ${esc(n)}</span><input style="flex:1.2;padding:8px" inputmode="decimal" value="${b.v||''}" onchange="setB('${esc(n)}',this.value,null)"><select style="flex:1;padding:8px" onchange="setB('${esc(n)}',null,this.value)"><option value="abs" ${b.t!=='pct'?'selected':''}>€</option><option value="pct" ${b.t==='pct'?'selected':''}>%</option></select></div>${x.lim>0?`<div class="pg"><i style="width:${Math.min(x.p*100,100)}%;background:${x.p>1?'var(--re)':x.p>.8?'var(--or)':'var(--gr)'}"></i></div><div class="sm">${eur(x.sp)} su ${eur(x.lim)} · residuo ${eur(x.lim-x.sp)}</div>`:''}</div>`}).join('');
 }
 function setB(c,v,t){const b=cfg.budgets[c]||{t:'abs',v:0};if(v!==null)b.v=parseFloat(String(v).replace(',','.'))||0;if(t!==null)b.t=t;cfg.budgets[c]=b;save('cfg',cfg);render()}
-function flt(){const q=fq.toLowerCase();return movs.filter(m=>!m.del&&(!fc||m.conto===fc)&&(!q||[m.cat,m.sub,m.nota,m.conto,m.progetto,m.data,m.data.split('-').reverse().join('/')].join(' ').toLowerCase().includes(q)))}
+function flt(){const q=fq.toLowerCase();return movs.filter(m=>!m.del&&(!fc||m.conto===fc||m.a===fc)&&(!q||[m.cat,m.sub,m.nota,m.conto,m.progetto,m.data,m.data.split('-').reverse().join('/')].join(' ').toLowerCase().includes(q)))}
 function vMov(){
   const L=flt().sort((a,b)=>(b.data+b.ora).localeCompare(a.data+a.ora)),V=L.slice(0,all?99999:100),names=cfg.accounts.map(a=>a.n);
   const ic=m=>m.tipo==='trasf'?'🔁':([...cfg.cats,...cfg.ecats].find(x=>x.n===m.cat)||{e:'•'}).e;
@@ -193,8 +193,8 @@ function del(id){if(delArm!==id){delArm=id;render();return}delArm=null;const m=m
 function csv(){const h=['id','data','ora','tipo','categoria','sottocategoria','importo','nota','conto','a_conto','progetto'],r=live().map(m=>[m.id,m.data,m.ora,m.tipo,m.cat,m.sub,String(m.imp).replace('.',','),m.nota,m.conto,m.a,m.progetto].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';'));
   const t=h.join(';')+'\n'+r.join('\n');(async()=>{try{const d=window.claude&&await claude.use('downloads');if(d){await d.save({filename:'fralia-movimenti.csv',data:t});return}}catch(e){}
   try{await navigator.clipboard.writeText(t);alert('CSV copiato negli appunti')}catch(e){alert('Export non disponibile')}})()}
-function vCon(){if(cview)return vCats();
-  return `<h2>CONTI</h2>${cfg.accounts.map((a,i)=>`<div class="card"><div class="k"><input style="flex:1" value="${esc(a.n)}" onchange="renC(${i},this.value)"><b style="padding-left:10px">${eur(bal(a))}</b></div><label>SALDO INIZIALE</label><input inputmode="decimal" value="${a.s||0}" onchange="setS(${i},this.value)">${movs.some(m=>!m.del&&(m.conto===a.n||m.a===a.n))?'':`<button class="x" style="margin-top:8px" onclick="cfg.accounts.splice(${i},1);save('cfg',cfg);render()">ELIMINA CONTO</button>`}</div>`).join('')}
+function vCon(){if(cview)return vCats();if(acc>=0)return vAcc();
+  return `<h2>CONTI</h2>${cfg.accounts.map((a,i)=>`<div class="card"><div class="k"><input style="flex:1" value="${esc(a.n)}" onchange="renC(${i},this.value)"><b style="padding-left:10px">${eur(bal(a))}</b></div><button class="t sb" style="--c:var(--bl);width:100%;margin-top:6px" onclick="acc=${i};render()">VEDI MOVIMENTI</button><label>SALDO INIZIALE</label><input inputmode="decimal" value="${a.s||0}" onchange="setS(${i},this.value)">${movs.some(m=>!m.del&&(m.conto===a.n||m.a===a.n))?'':`<button class="x" style="margin-top:8px" onclick="cfg.accounts.splice(${i},1);save('cfg',cfg);render()">ELIMINA CONTO</button>`}</div>`).join('')}
   <div class="row" style="margin-top:10px"><input id="nc" placeholder="Nuovo conto"><button class="t sb" style="--c:var(--gr);flex:0 0 90px" onclick="addC()">AGGIUNGI</button></div>
   <h2>IMPOSTAZIONI</h2><label>GIORNO STIPENDIO (INIZIO CICLO)</label><input inputmode="numeric" value="${cfg.cycleDay}" onchange="cfg.cycleDay=Math.min(28,Math.max(1,+this.value||27));save('cfg',cfg);render()">
   <h2>CATEGORIE E TEMA</h2><button class="t" style="--c:var(--bl);width:100%" onclick="cview=1;render()">GESTISCI CATEGORIE</button><label>TEMA</label><select onchange="cfg.tema=this.value;cfg.accent='';save('cfg',cfg);render()">${Object.keys(TH).map(k=>`<option ${k===cfg.tema?'selected':''}>${k}</option>`).join('')}</select><label>COLORE PRINCIPALE</label><input type="color" style="height:48px;padding:4px" value="${cfg.accent||'#a855f7'}" onchange="cfg.accent=this.value;save('cfg',cfg);render()"><label>SCHERMO INTERO (SU QUESTO TELEFONO)</label><select onchange="localStorage.setItem('ff_fs',this.value);if(this.value==='1')goFs()"><option value="0" ${localStorage.getItem('ff_fs')==='1'?'':'selected'}>NO</option><option value="1" ${localStorage.getItem('ff_fs')==='1'?'selected':''}>SÌ: AL PRIMO TOCCO</option></select><h2>CASA E DATI</h2><label>ID FOGLIO CASA (CONDIVISO)</label><input value="${esc(cfg.casaId||'')}" onchange="cfg.casaId=this.value.trim();save('cfg',cfg);casa=null;render()"><button class="t" style="--c:var(--bl);width:100%;margin-top:8px" onclick="impMsg='Sincronizzo...';render();run('syncAllCasa').then(r=>{impMsg='Casa: '+r.n+' sincronizzati'+(r.fix?', '+r.fix+' righe obsolete tolte':'');casa=null;render()}).catch(e=>{impMsg='Errore foglio Casa';render()})">SINCRONIZZA CASA ORA</button><label>IMPORTA MOVIMENTI (CSV)</label><input type="file" accept=".csv" onchange="impCsv(this.files[0])"><div class="sm">${esc(impMsg)}</div>${qfView()}<button class="t" style="--c:var(--or);width:100%;margin-top:14px" onclick="localStorage.removeItem('ff_conn');init()">CAMBIA COLLEGAMENTO / CHIAVE</button><label>PREFISSO ID (FRA / LIA)</label><input value="${esc(cfg.owner)}" maxlength="4" onchange="cfg.owner=this.value.toUpperCase()||'FRA';save('cfg',cfg);render()">`;
@@ -237,6 +237,18 @@ function subUI(L){const c=[...new Set(L.map(m=>m.cat))];if(c.length!==1)return '
 function bulkSub(){const L=flt(),v=$('#bsub').value;if(!L.length||!v)return;const ids=L.map(m=>m.id);L.forEach(m=>m.sub=v);run('setSub',ids,v).catch(()=>{impMsg='Errore: riprova'});render()}
 const ckey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 let lastAdd=0,casaErr=0;
+const ico=n=>([...cfg.cats,...cfg.ecats].find(x=>x.n===n)||{e:'•'}).e;
+function goAcc(i){acc=i;tab='con';cview=0;render()}
+function vAcc(){const a=cfg.accounts[acc];if(!a){acc=-1;return vCon()}
+ const L=live().filter(m=>m.conto===a.n||m.a===a.n).sort((x,y)=>(y.data+y.ora).localeCompare(x.data+x.ora));
+ const sg=m=>m.tipo==='entrata'?m.imp:m.tipo==='spesa'?-m.imp:(m.conto===a.n?-m.imp:m.imp);
+ let en=0,us=0,ti=0,to=0;L.forEach(m=>{if(m.tipo==='entrata')en+=m.imp;else if(m.tipo==='spesa')us+=m.imp;else if(m.a===a.n)ti+=m.imp;else to+=m.imp});
+ const V=L.slice(0,all?99999:60);
+ return `<button class="t" style="--c:var(--bl);width:100%" onclick="acc=-1;render()">← INDIETRO</button><h2>${esc(a.n)}</h2>
+ <div class="card"><div class="k"><span>Saldo attuale</span><b>${eur(bal(a))}</b></div><div class="k sm"><span>Saldo iniziale</span><span>${eur(a.s||0)}</span></div><div class="k sm"><span>Entrate</span><span class="pos">${eur(en)}</span></div><div class="k sm"><span>Spese</span><span class="neg">${eur(us)}</span></div><div class="k sm"><span>Trasferimenti in entrata</span><span>${eur(ti)}</span></div><div class="k sm"><span>Trasferimenti in uscita</span><span>${eur(to)}</span></div></div>
+ <h2>MOVIMENTI (${L.length})</h2>${V.map(m=>`<div class="mv"><span class="e">${m.tipo==='trasf'?'🔁':ico(m.cat)}</span><div class="m"><div>${esc(m.cat)}${m.sub?' › '+esc(m.sub):''}${m.tipo==='trasf'?' · '+esc(m.conto)+' → '+esc(m.a):''}</div>${m.nota?`<div class="nt">${esc(m.nota)}</div>`:''}<small>${m.data.split('-').reverse().join('/')}</small></div><b class="${sg(m)<0?'neg':'pos'}">${sg(m)<0?'-':'+'}${eur(Math.abs(sg(m)))}</b></div>`).join('')||'<div class="sm">Nessun movimento.</div>'}
+ ${L.length>60?`<button class="t" style="--c:var(--bl);width:100%;margin-top:12px" onclick="all=!all;render()">${all?'MOSTRA SOLO I RECENTI':'MOSTRA TUTTI'}</button>`:''}`}
+let acc=-1;
 let per='ciclo',po=0,pf='',opn=-1;
 let fq='',fc='',bulkArm=0;
 function goFs(){const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(()=>{})}
