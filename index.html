@@ -277,7 +277,7 @@ function vAcc(){const a=cfg.accounts[acc];if(!a){acc=-1;return vCon()}
  const V=L.slice(0,all?99999:60);
  return `<button class="t" style="--c:var(--bl);width:100%" onclick="acc=-1;render()">← INDIETRO</button><h2>${esc(a.n)}</h2>
  <div class="card"><div class="k"><span>Saldo attuale</span><b>${eur(bal(a))}</b></div><div class="k sm"><span>Saldo iniziale</span><span>${eur(a.s||0)}</span></div><div class="k sm"><span>Entrate</span><span class="pos">${eur(en)}</span></div><div class="k sm"><span>Spese</span><span class="neg">${eur(us)}</span></div><div class="k sm"><span>Trasferimenti in entrata</span><span>${eur(ti)}</span></div><div class="k sm"><span>Trasferimenti in uscita</span><span>${eur(to)}</span></div></div>
- ${rbView(a)}<h2>MOVIMENTI (${L.length})</h2>${V.map(m=>`<div class="mv"><span class="e">${esc(m.tipo==='trasf'?'🔁':ico(m.cat))}</span><div class="m"><div>${esc(m.cat)}${m.sub?' › '+esc(m.sub):''}${m.tipo==='trasf'?' · '+esc(m.conto)+' → '+esc(m.a):''}</div>${m.nota?`<div class="nt">${esc(m.nota)}</div>`:''}<small>${m.data.split('-').reverse().join('/')}</small></div><b class="${sg(m)<0?'neg':'pos'}">${sg(m)<0?'-':'+'}${eur(Math.abs(sg(m)))}</b></div>`).join('')||'<div class="sm">Nessun movimento.</div>'}
+ ${rbView(a)}${intView(a)}<h2>MOVIMENTI (${L.length})</h2>${V.map(m=>`<div class="mv"><span class="e">${esc(m.tipo==='trasf'?'🔁':ico(m.cat))}</span><div class="m"><div>${esc(m.cat)}${m.sub?' › '+esc(m.sub):''}${m.tipo==='trasf'?' · '+esc(m.conto)+' → '+esc(m.a):''}</div>${m.nota?`<div class="nt">${esc(m.nota)}</div>`:''}<small>${m.data.split('-').reverse().join('/')}</small></div><b class="${sg(m)<0?'neg':'pos'}">${sg(m)<0?'-':'+'}${eur(Math.abs(sg(m)))}</b></div>`).join('')||'<div class="sm">Nessun movimento.</div>'}
  ${L.length>60?`<button class="t" style="--c:var(--bl);width:100%;margin-top:12px" onclick="all=!all;render()">${all?'MOSTRA SOLO I RECENTI':'MOSTRA TUTTI'}</button>`:''}`}
 function cRenSub(i){const c=cfg[ct][i],o=$('#rs'+i).value,v=$('#rn'+i).value.trim(),tp=ct==='cats'?'spesa':'entrata';if(!v||v===o||c.subs.includes(v))return;
  run('rinominaSub',tp,c.n,o,v).then(()=>{c.subs=c.subs.map(x=>x===o?v:x);movs.forEach(m=>{if(m.cat===c.n&&m.tipo===tp&&m.sub===o)m.sub=v});scd=null;save('cfg',cfg);render()}).catch(opFail)}
@@ -295,6 +295,49 @@ function cyAdd(){const d=$('#cyd').value;if(!d)return;const k=d.slice(0,7),y=+k.
  impMsg='Ciclo impostato: inizia il '+dm(d);save('cfg',cfg);render()}
 function cyList(){const o=cfg.cycleOv||{},K=Object.keys(o).sort().reverse().slice(0,12);if(!K.length)return '<div class="sm">Nessun ciclo personalizzato: valgono i giorni standard.</div>';
  return K.map(k=>`<div class="k sm"><span>Ciclo dal ${dm(o[k])}</span><button class="x" data-a="cyDel" data-v="${esc(k)}">✕</button></div>`).join('')}
+// INTERESSI SUL CONTO (stima): interesse giornaliero lordo = saldo x tasso / giorni dell'anno (365/366); netto = lordo x (1 - ritenuta).
+// Si matura dal giorno DOPO un versamento (base = il minore tra saldo di ieri e di oggi) e il netto si capitalizza ogni giorno.
+// Per non avere 365 righe all'anno si registra UN movimento 'Interessi' (entrata) al mese; un mese gia' registrato non si ripete.
+const ymAdd=(ym,n)=>{const p=ym.split('-').map(Number),d=new Date(p[0],p[1]-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const eom=ym=>{const p=ym.split('-').map(Number);return iso(new Date(p[0],p[1],0))};
+const effOf=(m,a)=>m.tipo==='entrata'&&m.conto===a.n?m.imp:m.tipo==='spesa'&&m.conto===a.n?-m.imp:m.tipo==='trasf'?(m.conto===a.n?-m.imp:m.a===a.n?m.imp:0):0;
+function rateOn(I,day){let r=Number(I.r)||0;(I.h||[]).slice().sort((x,y)=>x.da.localeCompare(y.da)).forEach(x=>{if(x.da<=day)r=Number(x.r)||0});return r}
+function intMonth(a,ym,until){const I=a.int,tN=1-(Number(I.t)||0)/100,first=ym+'-01',last=(until&&until<eom(ym))?until:eom(ym),from=I.from>first?I.from:first;if(from>last)return{g:0,n:0};
+ const L=live().map(m=>({d:m.data,e:effOf(m,a)})).filter(x=>x.e);let bal=(Number(a.s)||0)+L.filter(x=>x.d<from).reduce((s,x)=>s+x.e,0),g=0,n=0;
+ for(let d=new Date(from+'T12:00:00');iso(d)<=last;d.setDate(d.getDate()+1)){const day=iso(d),y=d.getFullYear(),diy=(y%4===0&&(y%100!==0||y%400===0))?366:365;
+  const close=bal+L.filter(x=>x.d===day).reduce((s,x)=>s+x.e,0),gi=Math.max(0,Math.min(bal,close))*rateOn(I,day)/100/diy;g+=gi;n+=gi*tN;bal=close+gi*tN}
+ return{g:g,n:n}}
+const r2=x=>Math.round(x*100)/100;
+const intDone=(a,ym)=>movs.some(m=>m.prov==='interessi'&&!m.del&&m.conto===a.n&&m.data.slice(0,7)===ym);
+function intPending(a,now){const I=a.int,cur=iso(now||new Date()).slice(0,7),out=[];for(let ym=I.from.slice(0,7);ym<cur;ym=ymAdd(ym,1))if(!intDone(a,ym))out.push(ym);return out}
+function intView(a){const I=a.int;
+ if(!I||!I.on)return `<div class="card"><label>INTERESSI SUL CONTO</label><div class="sm">Calcola gli interessi maturati (es. conto risparmi Revolut) e li registra una volta al mese.</div><button class="t" style="--c:var(--gr);width:100%;margin-top:8px" onclick="intOn()">ATTIVA</button></div>`;
+ const t=iso(new Date()),ycur=t.slice(0,7),yest=iso(new Date(Date.now()-864e5)),P=intPending(a),cur=intMonth(a,ycur,yest),tot=movs.filter(m=>m.prov==='interessi'&&!m.del&&m.conto===a.n).reduce((s,m)=>s+m.imp,0);
+ return `<div class="card"><label>INTERESSI SUL CONTO</label>
+ <div class="k sm"><span>Tasso lordo / netto</span><span>${I.r}% / ${(I.r*(1-I.t/100)).toFixed(2)}%</span></div>
+ <div class="k sm"><span>Maturati nel mese (stima, fino a ieri)</span><b class="pos">+${eur(r2(cur.n))}</b></div>
+ <div class="k sm"><span>Già registrati finora</span><span>${eur(tot)}</span></div>
+ ${P.length?`<div class="sm" style="margin-top:8px">Mesi da registrare:</div>`+P.map(ym=>{const v=intMonth(a,ym);return `<div class="k sm"><span>${ym.slice(5)}/${ym.slice(0,4)} · lordo ${eur(r2(v.g))}</span><button class="t sb" style="--c:var(--gr)" data-a="intReg" data-v="${ym}">REGISTRA ${eur(r2(v.n))}</button></div>`}).join('')+(P.length>1?`<button class="t" style="--c:var(--gr);width:100%;margin-top:6px" data-a="intAll">REGISTRA TUTTI</button>`:''):'<div class="sm" style="margin-top:8px">Nessun mese da registrare.</div>'}
+ <div class="sm" style="margin-top:10px">Stima: l'importo reale può differire di pochi centesimi (arrotondamenti). Il tasso va inserito LORDO; la ritenuta si toglie da sola.</div>
+ <label>TASSO LORDO ANNUO (%)</label><input id="ir" inputmode="decimal" value="${I.r}"><label>RITENUTA (%)</label><input id="it" inputmode="decimal" value="${I.t}"><label>CALCOLA DAL</label><input id="if" type="date" value="${I.from}">
+ <button class="t" style="--c:var(--bl);width:100%;margin-top:8px" onclick="intSave()">SALVA IMPOSTAZIONI</button>
+ <label>CAMBIO TASSO: NUOVO TASSO LORDO (%) E DATA</label><div class="row"><input id="irn" inputmode="decimal" placeholder="es. 2"><input id="ird" type="date"></div>
+ <button class="t" style="--c:var(--bl);width:100%;margin-top:8px" onclick="intRate()">REGISTRA CAMBIO TASSO</button>${(I.h||[]).map(x=>`<div class="k sm"><span>Dal ${dm(x.da)}: ${x.r}%</span></div>`).join('')}
+ <button class="x" style="margin-top:10px" onclick="intOff()">DISATTIVA</button></div>`}
+function intOn(){cfg.accounts[acc].int={on:true,r:2.5,t:26,from:iso(new Date()),h:[]};save('cfg',cfg);render()}
+function intOff(){cfg.accounts[acc].int=Object.assign({},cfg.accounts[acc].int,{on:false});save('cfg',cfg);render()}
+function intSave(){const I=cfg.accounts[acc].int,r=pn($('#ir').value),t=pn($('#it').value),f=$('#if').value;if(!(r>=0&&r<=20)||!(t>=0&&t<=60)||!f){toast('Tasso, ritenuta o data non validi');return}
+ I.r=r;I.t=t;I.from=f;save('cfg',cfg);render()}
+function intRate(){const I=cfg.accounts[acc].int,r=pn($('#irn').value),d=$('#ird').value;if(!(r>=0&&r<=20)||!d){toast('Nuovo tasso o data non validi');return}
+ I.h=(I.h||[]).concat([{da:d,r:r}]);save('cfg',cfg);render()}
+async function intReg(i,ym){const a=cfg.accounts[i];if(!a||!a.int||intBusy)return;intBusy=1;
+ try{const n=r2(intMonth(a,ym).n);if(!(n>0)){toast('Nessun interesse da registrare per questo mese','var(--or)');return}
+  if(!cfg.ecats.some(c=>c.n==='Interessi')){cfg.ecats.push({n:'Interessi',e:'💰',subs:[],prog:'Personale',on:true});await save('cfg',cfg)}
+  const dels=movs.filter(m=>m.prov==='interessi'&&m.conto===a.n&&m.data.slice(0,7)===ym&&m.del).length,nm=a.n.replace(/[^A-Za-z0-9]/g,'').slice(0,14);
+  const o={id:nextId(),nuovo:true,data:eom(ym),ora:'',tipo:'entrata',cat:'Interessi',sub:'',imp:n,nota:'Interessi '+ym.slice(5)+'/'+ym.slice(0,4)+' ('+a.int.r+'% lordo, netto stimato)',conto:a.n,a:'',progetto:'Personale',prov:'interessi',del:false,quota:'',ck:'int'+ym.replace('-','')+nm+(dels?'x'+dels:'')};
+  movs.push(o);save('m_'+o.id,o);render()}finally{intBusy=0}}
+async function intAll(){const a=cfg.accounts[acc];for(const ym of intPending(a))await intReg(acc,ym)}
+let intBusy=0;
 let edMsg='',scBusy=0;
 let rbd=null;
 let sv='oggi',scd=null,scE=null,scP=null,scDel=0,scMsg='';
@@ -328,7 +371,7 @@ let acc=-1;
 let per='ciclo',po=0,pf='',opn=-1;
 let fq='',fc='',bulkArm=0;
 // EVENTI: i pulsanti con dati variabili usano data-a / data-v (mai dati dentro onclick) e passano da qui.
-const ACT={pickCat:v=>pickCat(v),pickSub:v=>pickSub(v),edT:v=>{ed=ed===v?null:v;edMsg='';render()},del:v=>del(v),saveEd:v=>saveEd(v),scEdit:v=>scEdit(v),scP:v=>{scP=v;render()},cyDel:v=>{const o=Object.assign({},cfg.cycleOv);delete o[v];cfg.cycleOv=o;save('cfg',cfg);render()},scPay:v=>scPay(v)};
+const ACT={pickCat:v=>pickCat(v),pickSub:v=>pickSub(v),edT:v=>{ed=ed===v?null:v;edMsg='';render()},del:v=>del(v),saveEd:v=>saveEd(v),scEdit:v=>scEdit(v),scP:v=>{scP=v;render()},intReg:v=>intReg(acc,v),intAll:()=>intAll(),cyDel:v=>{const o=Object.assign({},cfg.cycleOv);delete o[v];cfg.cycleOv=o;save('cfg',cfg);render()},scPay:v=>scPay(v)};
 window.addEventListener('click',e=>{const t=e.target&&e.target.closest?e.target.closest('[data-a]'):null;if(t&&ACT[t.dataset.a])ACT[t.dataset.a](t.dataset.v,t)});
 function goFs(){const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(()=>{})}
 window.addEventListener('pointerup',()=>{if(localStorage.getItem('ff_fs')==='1')goFs()},{passive:true});
